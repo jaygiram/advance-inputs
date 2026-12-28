@@ -12,7 +12,7 @@ export function HelperText({ show, text, id, className }: HelperTextProps): Reac
         return null;
     }
 
-    const helperTextClassName = ["advance-inputs__helper-text", className].filter(Boolean).join(" ");
+    const helperTextClassName = ["help-block", className].filter(Boolean).join(" ");
 
     return (
         <div id={id} className={helperTextClassName}>

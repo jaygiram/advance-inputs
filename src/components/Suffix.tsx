@@ -77,7 +77,7 @@ export function Suffix({
 
     return (
         <span
-            className={["advance-inputs__affix", "advance-inputs__suffix", customClassName].filter(Boolean).join(" ")}
+            className="input-group-addon advance-inputs__affix"
             style={customStyle}
             aria-hidden="true"
             role="presentation"

@@ -5,7 +5,6 @@
  */
 import { ActionValue, DynamicValue, EditableValue, WebIcon } from "mendix";
 import { Big } from "big.js";
-import { CSSProperties } from "react";
 
 export type InputTypeEnum = "text" | "password" | "email" | "tel" | "url" | "search" | "number" | "date";
 
@@ -48,59 +47,58 @@ export type ApplyChangesBehaviorEnum = "onLeave" | "whileTyping";
 
 export interface AdvanceInputsContainerProps {
     name: string;
-    class: string;
-    style?: CSSProperties;
     tabIndex?: number;
+    id: string;
     valueAttribute: EditableValue<string>;
-    placeholder: string;
+    placeholder?: DynamicValue<string>;
     inputType: InputTypeEnum;
     dynamicInputTooltip?: DynamicValue<string>;
     autocomplete: AutocompleteEnum;
     inputMode: InputModeEnum;
-    suggestions: string;
+    suggestions?: DynamicValue<string>;
     textTransformation: TextTransformationEnum;
     inputMask: InputMaskEnum;
     customMask: string;
     autoFocus: boolean;
     spellCheck: boolean;
-    showLabel: boolean;
-    labelText: string;
-    requiredIndicator: string;
     editable: EditableEnum;
     editableCondition?: DynamicValue<boolean>;
     readOnlyStyle: ReadOnlyStyleEnum;
     visible: VisibleEnum;
     visibleCondition?: DynamicValue<boolean>;
     required: boolean;
-    requiredValidationMessage: string;
+    requiredValidationMessage?: DynamicValue<string>;
     enableMinLength: boolean;
     minLength: number;
-    minLengthValidationMessage: string;
+    minLengthValidationMessage?: DynamicValue<string>;
     regexPattern: string;
-    regexValidationMessage: string;
+    regexValidationMessage?: DynamicValue<string>;
     validationTiming: ValidationTimingEnum;
     validationType: ValidationTypeEnum;
-    numericValidationMessage: string;
-    decimalValidationMessage: string;
-    alphabetValidationMessage: string;
+    numericValidationMessage?: DynamicValue<string>;
+    decimalValidationMessage?: DynamicValue<string>;
+    alphabetValidationMessage?: DynamicValue<string>;
     customValidationExpression?: DynamicValue<boolean>;
-    customValidationMessage: string;
+    customValidationMessage?: DynamicValue<string>;
     enableMaxLength: boolean;
     maxLength: number;
-    maxLengthValidationMessage: string;
+    maxLengthValidationMessage?: DynamicValue<string>;
     showHelperText: boolean;
-    helperText: string;
+    helperText?: DynamicValue<string>;
     reserveMessageSpace: boolean;
-    inputTooltip: string;
-    inputAriaLabel: string;
-    clearInputLabel: string;
-    showPasswordLabel: string;
-    hidePasswordLabel: string;
-    copyTextLabel: string;
-    textCopiedLabel: string;
-    characterCounterFormat: string;
-    prefixActionLabel: string;
-    suffixActionLabel: string;
+    inputTooltip?: DynamicValue<string>;
+    inputAriaLabel?: DynamicValue<string>;
+    clearInputLabel?: DynamicValue<string>;
+    showPasswordLabel?: DynamicValue<string>;
+    hidePasswordLabel?: DynamicValue<string>;
+    copyTextLabel?: DynamicValue<string>;
+    textCopiedLabel?: DynamicValue<string>;
+    decreaseValueLabel?: DynamicValue<string>;
+    increaseValueLabel?: DynamicValue<string>;
+    invalidPatternMessage?: DynamicValue<string>;
+    characterCounterFormat?: DynamicValue<string>;
+    prefixActionLabel?: DynamicValue<string>;
+    suffixActionLabel?: DynamicValue<string>;
     showAsPassword: boolean;
     showCharacterCounter: boolean;
     showNumberStepper: boolean;
@@ -110,27 +108,27 @@ export interface AdvanceInputsContainerProps {
     showPrefix: boolean;
     prefixContentType: PrefixContentTypeEnum;
     prefixIcon?: DynamicValue<WebIcon>;
-    prefixText: string;
+    prefixText?: DynamicValue<string>;
     dynamicPrefixText?: DynamicValue<string>;
     prefixShowAsButton: boolean;
     prefixButtonBackgroundColor: string;
     prefixButtonIconColor: string;
     prefixInteractive: boolean;
     prefixAction?: ActionValue;
-    prefixTooltip: string;
-    prefixAriaLabel: string;
+    prefixTooltip?: DynamicValue<string>;
+    prefixAriaLabel?: DynamicValue<string>;
     suffixInteraction: SuffixInteractionEnum;
     suffixAction?: ActionValue;
     showSuffix: boolean;
     suffixContentType: SuffixContentTypeEnum;
     suffixIcon?: DynamicValue<WebIcon>;
-    suffixText: string;
+    suffixText?: DynamicValue<string>;
     dynamicSuffixText?: DynamicValue<string>;
     suffixShowAsButton: boolean;
     suffixButtonBackgroundColor: string;
     suffixButtonIconColor: string;
-    suffixTooltip: string;
-    suffixAriaLabel: string;
+    suffixTooltip?: DynamicValue<string>;
+    suffixAriaLabel?: DynamicValue<string>;
     onChangeAction?: ActionValue;
     onEnterAction?: ActionValue;
     onLeaveAction?: ActionValue;
@@ -139,13 +137,6 @@ export interface AdvanceInputsContainerProps {
 }
 
 export interface AdvanceInputsPreviewProps {
-    /**
-     * @deprecated Deprecated since version 9.18.0. Please use class property instead.
-     */
-    className: string;
-    class: string;
-    style: string;
-    styleObject?: CSSProperties;
     readOnly: boolean;
     renderMode: "design" | "xray" | "structure";
     translate: (text: string) => string;
@@ -161,9 +152,6 @@ export interface AdvanceInputsPreviewProps {
     customMask: string;
     autoFocus: boolean;
     spellCheck: boolean;
-    showLabel: boolean;
-    labelText: string;
-    requiredIndicator: string;
     editable: EditableEnum;
     editableCondition: string;
     readOnlyStyle: ReadOnlyStyleEnum;
@@ -196,6 +184,9 @@ export interface AdvanceInputsPreviewProps {
     hidePasswordLabel: string;
     copyTextLabel: string;
     textCopiedLabel: string;
+    decreaseValueLabel: string;
+    increaseValueLabel: string;
+    invalidPatternMessage: string;
     characterCounterFormat: string;
     prefixActionLabel: string;
     suffixActionLabel: string;

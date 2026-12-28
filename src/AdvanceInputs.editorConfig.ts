@@ -105,18 +105,6 @@ export function getProperties(
 ): Properties {
     const hiddenKeys = new Set<string>();
 
-    if (!values.showLabel) {
-        hiddenKeys.add("labelText");
-    }
-
-    if (values.showLabel && values.labelText?.trim()) {
-        hiddenKeys.add("inputAriaLabel");
-    }
-
-    if (!values.showLabel || !values.required) {
-        hiddenKeys.add("requiredIndicator");
-    }
-
     if (!values.required) {
         hiddenKeys.add("requiredValidationMessage");
     }
@@ -174,14 +162,6 @@ export function check(values: AdvanceInputsPreviewProps): Problem[] {
         });
     }
 
-    if ((!values.showLabel || !values.labelText?.trim()) && !values.inputAriaLabel?.trim()) {
-        problems.push({
-            property: "inputAriaLabel",
-            severity: "warning",
-            message: "Provide an input ARIA label when no visible label is available."
-        });
-    }
-
     return problems;
 }
 
@@ -189,8 +169,6 @@ export function getPreview(values: AdvanceInputsPreviewProps, isDarkMode: boolea
     const attribute = values.valueAttribute?.trim();
 
     const formattedAttribute = attribute ? attribute.replaceAll("[", "").replaceAll("]", "").replace(/\//g, " / ") : "";
-
-    const label = values.labelText?.trim() || formattedAttribute || "Configure input field";
 
     const validationParts: string[] = [];
 
@@ -233,15 +211,6 @@ export function getPreview(values: AdvanceInputsPreviewProps, isDarkMode: boolea
 
     const children: PreviewProps[] = [];
 
-    if (values.showLabel) {
-        children.push({
-            type: "Text",
-            content: `${label}${values.required ? " *" : ""}`,
-            bold: true,
-            fontSize: 9
-        });
-    }
-
     children.push({
         type: "Container",
         borders: true,
@@ -277,12 +246,7 @@ export function getPreview(values: AdvanceInputsPreviewProps, isDarkMode: boolea
     };
 }
 export function getCustomCaption(values: AdvanceInputsPreviewProps, _platform: Platform): string {
-    const label = values.labelText?.trim();
     const attribute = values.valueAttribute?.trim();
-
-    if (label) {
-        return `Advance Inputs - ${label}`;
-    }
 
     if (attribute) {
         const formattedAttribute = attribute

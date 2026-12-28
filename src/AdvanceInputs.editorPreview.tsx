@@ -4,10 +4,7 @@ import { AdvanceInputsPreviewProps } from "../typings/AdvanceInputsProps";
 export function preview({
     valueAttribute,
     placeholder,
-    showLabel,
-    labelText,
     required,
-    requiredIndicator,
     validationType,
     enableMaxLength,
     maxLength,
@@ -18,8 +15,6 @@ export function preview({
     const attribute = valueAttribute?.trim();
 
     const formattedAttribute = attribute ? attribute.replaceAll("[", "").replaceAll("]", "").replace(/\//g, " / ") : "";
-
-    const label = labelText?.trim() || formattedAttribute || "Configure input field";
 
     const validationParts: string[] = [];
 
@@ -41,16 +36,6 @@ export function preview({
 
     return (
         <div className="advance-inputs-design-preview">
-            {showLabel ? (
-                <div className="advance-inputs-design-preview__label">
-                    {label}
-
-                    {required ? (
-                        <span className="advance-inputs-design-preview__required"> {requiredIndicator || "*"}</span>
-                    ) : null}
-                </div>
-            ) : null}
-
             <div className="advance-inputs-design-preview__control">
                 {placeholder?.trim() || (attribute ? `[${formattedAttribute}]` : "No attribute selected")}
             </div>
@@ -77,17 +62,6 @@ export function getPreviewCss(): string {
             padding: 8px;
             box-sizing: border-box;
             font-family: inherit;
-        }
-
-        .advance-inputs-design-preview__label {
-            margin-bottom: 5px;
-            font-size: 13px;
-            font-weight: 600;
-            line-height: 1.3;
-        }
-
-        .advance-inputs-design-preview__required {
-            color: #d14343;
         }
 
         .advance-inputs-design-preview__control {

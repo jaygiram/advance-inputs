@@ -1,11 +1,10 @@
-import { KeyboardEvent, ReactElement, useId, useRef, useState } from "react";
+import { KeyboardEvent, ReactElement, useRef, useState } from "react";
 import { ValueStatus } from "mendix";
 import { AdvanceInputsContainerProps } from "../typings/AdvanceInputsProps";
 import { BuiltInIcon } from "./components/BuiltInIcon";
 import { HelperText } from "./components/HelperText";
 import { IconButton } from "./components/IconButton";
 import { Input } from "./components/Input";
-import { Label } from "./components/Label";
 import { Prefix } from "./components/Prefix";
 import { Suffix } from "./components/Suffix";
 import { useActionHandler } from "./hooks/useActionHandler";
@@ -13,18 +12,59 @@ import { usePasswordVisibility } from "./hooks/usePasswordVisibility";
 
 import "./ui/AdvanceInputs.css";
 
-export function AdvanceInputs({
+const TEXT_KEYS = [
+    "requiredValidationMessage",
+    "minLengthValidationMessage",
+    "regexValidationMessage",
+    "customValidationMessage",
+    "maxLengthValidationMessage",
+    "numericValidationMessage",
+    "decimalValidationMessage",
+    "alphabetValidationMessage",
+    "clearInputLabel",
+    "showPasswordLabel",
+    "hidePasswordLabel",
+    "copyTextLabel",
+    "textCopiedLabel",
+    "prefixActionLabel",
+    "suffixActionLabel",
+    "decreaseValueLabel",
+    "increaseValueLabel",
+    "invalidPatternMessage",
+    "placeholder",
+    "suggestions",
+    "helperText",
+    "inputTooltip",
+    "inputAriaLabel",
+    "prefixText",
+    "prefixTooltip",
+    "prefixAriaLabel",
+    "suffixText",
+    "suffixTooltip",
+    "suffixAriaLabel",
+    "characterCounterFormat"
+] as const;
+
+type TextKey = (typeof TEXT_KEYS)[number];
+type ViewProps = Omit<AdvanceInputsContainerProps, TextKey> & Record<TextKey, string>;
+
+export function AdvanceInputs(props: AdvanceInputsContainerProps): ReactElement | null {
+    const texts = Object.fromEntries(TEXT_KEYS.map(key => [key, props[key]?.value ?? ""])) as Record<TextKey, string>;
+
+    return <AdvanceInputsView {...props} {...texts} />;
+}
+
+function AdvanceInputsView({
+    id: inputId,
+    decreaseValueLabel,
+    increaseValueLabel,
+    invalidPatternMessage,
     valueAttribute,
     placeholder,
-    class: className,
-    style,
     tabIndex,
 
-    showLabel,
-    labelText,
     inputAriaLabel,
     required,
-    requiredIndicator,
     requiredValidationMessage,
 
     showHelperText,
@@ -108,8 +148,7 @@ export function AdvanceInputs({
     prefixActionLabel,
     suffixActionLabel,
     characterCounterFormat
-}: AdvanceInputsContainerProps): ReactElement | null {
-    const inputId = useId();
+}: ViewProps): ReactElement | null {
     const validationId = `${inputId}-validation`;
     const helperTextId = `${inputId}-helper`;
 
@@ -191,9 +230,8 @@ export function AdvanceInputs({
 
     const characterCounterClassName = [
         "advance-inputs__character-counter",
-        resolvedMaxLength !== undefined && characterCount > resolvedMaxLength
-            ? "advance-inputs__character-counter--exceeded"
-            : undefined
+        "text-muted",
+        resolvedMaxLength !== undefined && characterCount > resolvedMaxLength ? "text-danger" : undefined
     ]
         .filter(Boolean)
         .join(" ");
@@ -213,7 +251,7 @@ export function AdvanceInputs({
                     return regexValidationMessage?.trim() || "Please enter a valid value.";
                 }
             } catch {
-                return "The configured regular expression is invalid.";
+                return invalidPatternMessage.trim() || "The configured regular expression is invalid.";
             }
         }
 
@@ -322,22 +360,11 @@ export function AdvanceInputs({
 
     const hasVisibleSuffix = showClearButton || showPasswordToggle || showCopyButton || showCustomSuffix;
 
-    const controlClassName = [
-        "advance-inputs__control",
-        showPrefix ? "advance-inputs__control--has-prefix" : undefined,
-        hasVisibleSuffix ? "advance-inputs__control--has-suffix" : undefined
-    ]
-        .filter(Boolean)
-        .join(" ");
+    const hasAffix = showPrefix || hasVisibleSuffix || (showNumberStepper && inputType === "number" && !isReadOnly);
 
-    const widgetClassName = [
-        "advance-inputs",
-        "form-group",
-        isReadOnly ? "advance-inputs--readonly" : undefined,
-        hasValidationMessage ? "advance-inputs--invalid" : undefined,
-        hasValue ? "advance-inputs--has-value" : undefined,
-        className
-    ]
+    const controlClassName = hasAffix ? "advance-inputs__control input-group" : "advance-inputs__control";
+
+    const widgetClassName = ["advance-inputs", hasValidationMessage ? "has-error" : undefined]
         .filter(Boolean)
         .join(" ");
 
@@ -386,10 +413,7 @@ export function AdvanceInputs({
     const passwordToggleLabel = isPasswordVisible
         ? hidePasswordLabel?.trim() || "Hide password"
         : showPasswordLabel?.trim() || "Show password";
-    const hasVisibleLabel = showLabel && Boolean(labelText?.trim());
-    const resolvedInputAriaLabel = hasVisibleLabel
-        ? undefined
-        : inputAriaLabel?.trim() || labelText?.trim() || undefined;
+    const resolvedInputAriaLabel = inputAriaLabel.trim() || undefined;
 
     const handleInputChange = (newValue: string): void => {
         if (isReadOnly) {
@@ -506,19 +530,12 @@ export function AdvanceInputs({
     }
 
     return (
-        <div className={widgetClassName} style={style}>
-            <Label
-                show={showLabel}
-                text={labelText}
-                required={required}
-                requiredIndicator={requiredIndicator || "*"}
-                htmlFor={inputId}
-            />
-
+        <div className={widgetClassName}>
             {isTextReadOnly ? (
                 <div
                     className="form-control-static advance-inputs__readonly-text"
                     role="textbox"
+                    aria-labelledby={resolvedInputAriaLabel ? undefined : `${inputId}-label`}
                     aria-readonly="true"
                     aria-invalid={hasValidationMessage || undefined}
                     aria-describedby={describedById}
@@ -576,33 +593,25 @@ export function AdvanceInputs({
                         onKeyDown={handleInputKeyDown}
                     />
 
-                    {suggestionValues.length > 0 ? (
-                        <datalist id={suggestionListId}>
-                            {suggestionValues.map(suggestion => (
-                                <option key={suggestion} value={suggestion} />
-                            ))}
-                        </datalist>
-                    ) : null}
-
                     {showNumberStepper && inputType === "number" && !isReadOnly ? (
-                        <div className="advance-inputs__stepper" role="group" aria-label="Number stepper">
+                        <>
                             <button
                                 type="button"
-                                className="advance-inputs__stepper-button"
-                                aria-label="Decrease value"
+                                className="btn btn-default advance-inputs__affix-button"
+                                aria-label={decreaseValueLabel.trim() || "Decrease value"}
                                 onClick={() => handleNumberStep(-1)}
                             >
-                                -
+                                −
                             </button>
                             <button
                                 type="button"
-                                className="advance-inputs__stepper-button"
-                                aria-label="Increase value"
+                                className="btn btn-default advance-inputs__affix-button"
+                                aria-label={increaseValueLabel.trim() || "Increase value"}
                                 onClick={() => handleNumberStep(1)}
                             >
                                 +
                             </button>
-                        </div>
+                        </>
                     ) : null}
 
                     {showClearButton ? (
@@ -714,14 +723,17 @@ export function AdvanceInputs({
                     ) : null}
                 </div>
             )}
+            {suggestionValues.length > 0 ? (
+                <datalist id={suggestionListId}>
+                    {suggestionValues.map(suggestion => (
+                        <option key={suggestion} value={suggestion} />
+                    ))}
+                </datalist>
+            ) : null}
             <div className="advance-inputs__footer">
                 <div className="advance-inputs__footer-left">
                     {hasValidationMessage ? (
-                        <div
-                            id={validationId}
-                            className="mx-validation-message advance-inputs__validation"
-                            role="alert"
-                        >
+                        <div id={validationId} className="alert alert-danger mx-validation-message" role="alert">
                             {validationMessage}
                         </div>
                     ) : !hasValidationMessage && shouldShowHelperText ? (
@@ -733,9 +745,9 @@ export function AdvanceInputs({
 
                 {shouldShowCharacterCounter ? (
                     <div className={characterCounterClassName} aria-live="polite">
-                        {(characterCounterFormat?.trim() || "{count} / {max}")
-                            .replace("{count}", String(characterCount))
-                            .replace("{max}", String(resolvedMaxLength))}
+                        {(characterCounterFormat.trim() || "%count% / %max%")
+                            .replace("%count%", String(characterCount))
+                            .replace("%max%", String(resolvedMaxLength))}
                     </div>
                 ) : null}
             </div>

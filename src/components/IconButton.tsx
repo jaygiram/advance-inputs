@@ -53,16 +53,7 @@ export function IconButton({
         return null;
     }
 
-    const buttonClassName = [
-        "advance-inputs__affix",
-        "advance-inputs__affix-button",
-        position === "prefix" ? "advance-inputs__prefix" : "advance-inputs__suffix",
-        disabled || isExecuting ? "advance-inputs__affix-button--disabled" : undefined,
-        isExecuting ? "advance-inputs__affix-button--loading" : undefined,
-        className
-    ]
-        .filter(Boolean)
-        .join(" ");
+    const buttonClassName = ["btn", "btn-default", "advance-inputs__affix-button", className].filter(Boolean).join(" ");
 
     const resolvedAriaLabel = ariaLabel?.trim() || (position === "prefix" ? "Prefix action" : "Suffix action");
 
