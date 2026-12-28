@@ -56,23 +56,15 @@ export function IconButton({
     const buttonClassName = [
         "advance-inputs__affix",
         "advance-inputs__affix-button",
-        position === "prefix"
-            ? "advance-inputs__prefix"
-            : "advance-inputs__suffix",
-        disabled || isExecuting
-            ? "advance-inputs__affix-button--disabled"
-            : undefined,
-        isExecuting
-            ? "advance-inputs__affix-button--loading"
-            : undefined,
+        position === "prefix" ? "advance-inputs__prefix" : "advance-inputs__suffix",
+        disabled || isExecuting ? "advance-inputs__affix-button--disabled" : undefined,
+        isExecuting ? "advance-inputs__affix-button--loading" : undefined,
         className
     ]
         .filter(Boolean)
         .join(" ");
 
-    const resolvedAriaLabel =
-        ariaLabel?.trim() ||
-        (position === "prefix" ? "Prefix action" : "Suffix action");
+    const resolvedAriaLabel = ariaLabel?.trim() || (position === "prefix" ? "Prefix action" : "Suffix action");
 
     const handleClick = (): void => {
         if (disabled || isExecuting) {
@@ -94,17 +86,9 @@ export function IconButton({
             aria-busy={isExecuting || undefined}
             onClick={handleClick}
         >
-            {children ??
-                (contentType === "icon"
-                    ? renderWebIcon(icon)
-                    : text)}
+            {children ?? (contentType === "icon" ? renderWebIcon(icon) : text)}
 
-            {isExecuting ? (
-                <span
-                    className="advance-inputs__affix-loader"
-                    aria-hidden="true"
-                />
-            ) : null}
+            {isExecuting ? <span className="advance-inputs__affix-loader" aria-hidden="true" /> : null}
         </button>
     );
 }

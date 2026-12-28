@@ -1,6 +1,5 @@
 import { KeyboardEvent, ReactElement, useId, useRef, useState } from "react";
 import { ValueStatus } from "mendix";
-
 import { AdvanceInputsContainerProps } from "../typings/AdvanceInputsProps";
 import { BuiltInIcon } from "./components/BuiltInIcon";
 import { HelperText } from "./components/HelperText";
@@ -37,18 +36,32 @@ export function AdvanceInputs({
     dynamicInputTooltip,
     autocomplete,
     inputMode,
+    suggestions,
+    textTransformation,
+    inputMask,
+    customMask,
     validationType,
     numericValidationMessage,
     decimalValidationMessage,
     alphabetValidationMessage,
     customValidationExpression,
     customValidationMessage,
+    enableMinLength,
+    minLength,
+    minLengthValidationMessage,
+    regexPattern,
+    regexValidationMessage,
+    validationTiming,
     maxLengthValidationMessage,
     enableMaxLength,
     maxLength,
     showCharacterCounter,
     spellCheck,
     autoFocus,
+    showNumberStepper,
+    numberStep,
+    numberMin,
+    numberMax,
 
     onChangeAction,
     onEnterAction,
@@ -65,6 +78,7 @@ export function AdvanceInputs({
     prefixContentType,
     prefixIcon,
     prefixText,
+    dynamicPrefixText,
     prefixShowAsButton,
     prefixButtonBackgroundColor,
     prefixButtonIconColor,
@@ -73,80 +87,134 @@ export function AdvanceInputs({
     prefixTooltip,
     prefixAriaLabel,
 
-    
-showSuffix,
-suffixContentType,
-suffixIcon,
-suffixText,
-suffixShowAsButton,
-suffixButtonBackgroundColor,
-suffixButtonIconColor,
-suffixInteraction,
-suffixAction,
-suffixTooltip,
-suffixAriaLabel,
-inputTooltip
+    showSuffix,
+    suffixContentType,
+    suffixIcon,
+    suffixText,
+    dynamicSuffixText,
+    suffixShowAsButton,
+    suffixButtonBackgroundColor,
+    suffixButtonIconColor,
+    suffixInteraction,
+    suffixAction,
+    suffixTooltip,
+    suffixAriaLabel,
+    inputTooltip,
+    clearInputLabel,
+    showPasswordLabel,
+    hidePasswordLabel,
+    copyTextLabel,
+    textCopiedLabel,
+    prefixActionLabel,
+    suffixActionLabel,
+    characterCounterFormat
 }: AdvanceInputsContainerProps): ReactElement | null {
     const inputId = useId();
     const validationId = `${inputId}-validation`;
     const helperTextId = `${inputId}-helper`;
 
-    const [hasValidationStarted, setHasValidationStarted] =
-        useState(false);
+    const [hasValidationStarted, setHasValidationStarted] = useState(false);
     const [hasCopiedText, setHasCopiedText] = useState(false);
     const hasChangedSinceFocus = useRef(false);
     const value = valueAttribute.value ?? "";
+    const resolvedMaxLength = enableMaxLength && typeof maxLength === "number" && maxLength > 0 ? maxLength : undefined;
+    const applyTextTransformation = (inputValue: string): string => {
+        if (textTransformation === "uppercase") {
+            return inputValue.toUpperCase();
+        }
+        if (textTransformation === "lowercase") {
+            return inputValue.toLowerCase();
+        }
+        if (textTransformation === "trim") {
+            return inputValue.trim();
+        }
+        if (textTransformation === "titleCase") {
+            return inputValue.toLowerCase().replace(/\b\p{L}/gu, letter => letter.toUpperCase());
+        }
+        return inputValue;
+    };
+    const applyInputMask = (inputValue: string): string => {
+        const pattern =
+            inputMask === "phone"
+                ? "(000) 000-0000"
+                : inputMask === "card"
+                ? "0000 0000 0000 0000"
+                : inputMask === "date"
+                ? "00/00/0000"
+                : inputMask === "custom"
+                ? customMask
+                : "";
+        if (!pattern) {
+            return inputValue;
+        }
+        let patternIndex = 0;
+        let result = "";
+        for (const character of inputValue) {
+            while (patternIndex < pattern.length) {
+                const maskCharacter = pattern[patternIndex++];
+                if (maskCharacter === "0" && /\d/.test(character)) {
+                    result += character;
+                    break;
+                }
+                if (maskCharacter === "A" && /\p{L}/u.test(character)) {
+                    result += character.toUpperCase();
+                    break;
+                }
+                if (!["0", "A"].includes(maskCharacter)) {
+                    result += maskCharacter;
+                    continue;
+                }
+                return applyTextTransformation(result);
+            }
+        }
+        return applyTextTransformation(result);
+    };
     const isConditionalEditabilityAvailable =
-        editableCondition?.status === ValueStatus.Available &&
-        editableCondition.value === true;
+        editableCondition?.status === ValueStatus.Available && editableCondition.value === true;
     const isReadOnly =
         valueAttribute.readOnly ||
         editable === "never" ||
-        (editable === "conditional" &&
-            !isConditionalEditabilityAvailable);
+        (editable === "conditional" && !isConditionalEditabilityAvailable);
     const isVisible =
         visible === "default" ||
-        (visibleCondition?.status === ValueStatus.Available &&
-            visibleCondition.value === true);
+        (visibleCondition?.status === ValueStatus.Available && visibleCondition.value === true);
     const dynamicTooltip =
-        dynamicInputTooltip?.status === ValueStatus.Available &&
-        typeof dynamicInputTooltip.value === "string"
+        dynamicInputTooltip?.status === ValueStatus.Available && typeof dynamicInputTooltip.value === "string"
             ? dynamicInputTooltip.value.trim()
             : "";
     const inputTitle = dynamicTooltip || inputTooltip?.trim() || undefined;
     const mendixValidationMessage = valueAttribute.validation;
 
-    const resolvedMaxLength =
-        enableMaxLength &&
-            typeof maxLength === "number" &&
-            maxLength > 0
-            ? maxLength
-            : undefined;
-
-    const shouldShowCharacterCounter =
-        showCharacterCounter &&
-        resolvedMaxLength !== undefined;
+    const shouldShowCharacterCounter = showCharacterCounter && resolvedMaxLength !== undefined;
 
     const characterCount = value.length;
 
     const characterCounterClassName = [
         "advance-inputs__character-counter",
-        resolvedMaxLength !== undefined &&
-            characterCount > resolvedMaxLength
+        resolvedMaxLength !== undefined && characterCount > resolvedMaxLength
             ? "advance-inputs__character-counter--exceeded"
             : undefined
     ]
         .filter(Boolean)
         .join(" ");
 
-    const getWidgetValidationMessage = (
-        inputValue: string
-    ): string | undefined => {
+    const getWidgetValidationMessage = (inputValue: string): string | undefined => {
         if (required && inputValue.trim().length === 0) {
-            return (
-                requiredValidationMessage?.trim() ||
-                "This field is required."
-            );
+            return requiredValidationMessage?.trim() || "This field is required.";
+        }
+
+        if (enableMinLength && inputValue.length > 0 && inputValue.length < minLength) {
+            return minLengthValidationMessage?.trim() || `Minimum ${minLength} characters are required.`;
+        }
+
+        if (regexPattern?.trim() && inputValue.length > 0) {
+            try {
+                if (!new RegExp(regexPattern).test(inputValue)) {
+                    return regexValidationMessage?.trim() || "Please enter a valid value.";
+                }
+            } catch {
+                return "The configured regular expression is invalid.";
+            }
         }
 
         if (
@@ -154,75 +222,48 @@ inputTooltip
             customValidationExpression?.status === ValueStatus.Available &&
             customValidationExpression.value === false
         ) {
-            return (
-                customValidationMessage?.trim() ||
-                "Please enter a valid value."
-            );
+            return customValidationMessage?.trim() || "Please enter a valid value.";
         }
 
-        if (
-            resolvedMaxLength !== undefined &&
-            inputValue.length > resolvedMaxLength
-        ) {
-            return (
-                maxLengthValidationMessage?.trim() ||
-                `Maximum ${resolvedMaxLength} characters are allowed.`
-            );
+        if (resolvedMaxLength !== undefined && inputValue.length > resolvedMaxLength) {
+            return maxLengthValidationMessage?.trim() || `Maximum ${resolvedMaxLength} characters are allowed.`;
         }
 
-        if (
-            validationType === "numeric" &&
-            inputValue.length > 0 &&
-            !/^\d+$/.test(inputValue)
-        ) {
-            return (
-                numericValidationMessage?.trim() ||
-                "Please enter numbers only."
-            );
+        if (validationType === "numeric" && inputValue.length > 0 && !/^\d+$/.test(inputValue)) {
+            return numericValidationMessage?.trim() || "Please enter numbers only.";
         }
 
-        if (
-            validationType === "decimal" &&
-            inputValue.length > 0 &&
-            !/^\d+(\.\d+)?$/.test(inputValue)
-        ) {
-            return (
-                decimalValidationMessage?.trim() ||
-                "Please enter a valid decimal number."
-            );
+        if (validationType === "decimal" && inputValue.length > 0 && !/^\d+(\.\d+)?$/.test(inputValue)) {
+            return decimalValidationMessage?.trim() || "Please enter a valid decimal number.";
         }
 
-        if (
-            validationType === "alphabet" &&
-            inputValue.length > 0 &&
-            !/^[\p{L} ]+$/u.test(inputValue)
-        ) {
-            return (
-                alphabetValidationMessage?.trim() ||
-                "Please enter letters only."
-            );
+        if (validationType === "alphabet" && inputValue.length > 0 && !/^[\p{L} ]+$/u.test(inputValue)) {
+            return alphabetValidationMessage?.trim() || "Please enter letters only.";
         }
 
         return undefined;
     };
-    const currentWidgetValidationMessage =
-        getWidgetValidationMessage(value);
+    const currentWidgetValidationMessage = getWidgetValidationMessage(value);
 
     const widgetValidationMessage =
-        hasValidationStarted
-            ? currentWidgetValidationMessage
-            : undefined;
-    const validationMessage =
-        mendixValidationMessage?.trim() || widgetValidationMessage;
+        validationTiming === "whileTyping" || hasValidationStarted ? currentWidgetValidationMessage : undefined;
+    const validationMessage = mendixValidationMessage?.trim() || widgetValidationMessage;
 
     const hasValidationMessage = Boolean(validationMessage?.trim());
     const hasValue = value.length > 0;
+    const suggestionValues = (suggestions || "")
+        .split(",")
+        .map(suggestion => suggestion.trim())
+        .filter(Boolean);
+    const suggestionListId = `${inputId}-suggestions`;
+    const resolvedNumberStep =
+        typeof numberStep === "number" ? numberStep : numberStep ? Number(numberStep.toString()) : 1;
+    const resolvedNumberMin =
+        typeof numberMin === "number" ? numberMin : numberMin ? Number(numberMin.toString()) : undefined;
+    const resolvedNumberMax =
+        typeof numberMax === "number" ? numberMax : numberMax ? Number(numberMax.toString()) : undefined;
 
-    const {
-        isPasswordVisible,
-        togglePasswordVisibility,
-        resetPasswordVisibility
-    } = usePasswordVisibility();
+    const { isPasswordVisible, togglePasswordVisibility, resetPasswordVisibility } = usePasswordVisibility();
 
     const prefixActionHandler = useActionHandler({
         action: prefixAction,
@@ -254,13 +295,9 @@ inputTooltip
         disabled: isReadOnly
     });
 
-    const shouldShowHelperText =
-        showHelperText && Boolean(helperText?.trim());
+    const shouldShowHelperText = showHelperText && Boolean(helperText?.trim());
 
-    const shouldReserveMessageSpace =
-        reserveMessageSpace &&
-        !hasValidationMessage &&
-        !shouldShowHelperText;
+    const shouldReserveMessageSpace = reserveMessageSpace && !hasValidationMessage && !shouldShowHelperText;
 
     const effectiveInputType =
         suffixInteraction === "passwordToggle"
@@ -268,53 +305,34 @@ inputTooltip
                 ? "text"
                 : "password"
             : showAsPassword
-              ? "password"
-              : inputType;
+            ? "password"
+            : inputType;
 
     const isTextReadOnly = isReadOnly && readOnlyStyle === "text";
 
+    const showClearButton = suffixInteraction === "clear" && hasValue;
 
-const showClearButton =
-    suffixInteraction === "clear" &&
-    hasValue;
+    const showPasswordToggle = suffixInteraction === "passwordToggle";
 
-const showPasswordToggle =
-    suffixInteraction === "passwordToggle";
+    const showCopyButton = suffixInteraction === "copyText";
 
-    const showCopyButton =
-    suffixInteraction === "copyText";
+    const showCustomSuffix = showSuffix && (suffixInteraction === "none" || suffixInteraction === "action");
 
-const showCustomSuffix =
-    showSuffix &&
-    (
-        suffixInteraction === "none" ||
-        suffixInteraction === "action"
-    );
+    const isCustomSuffixInteractive = suffixInteraction === "action";
 
-const isCustomSuffixInteractive =
-    suffixInteraction === "action";
-
-
-        const hasVisibleSuffix =
-    showClearButton ||
-    showPasswordToggle ||
-    showCopyButton ||
-    showCustomSuffix;
+    const hasVisibleSuffix = showClearButton || showPasswordToggle || showCopyButton || showCustomSuffix;
 
     const controlClassName = [
         "advance-inputs__control",
-        showPrefix
-            ? "advance-inputs__control--has-prefix"
-            : undefined,
-        hasVisibleSuffix
-            ? "advance-inputs__control--has-suffix"
-            : undefined
+        showPrefix ? "advance-inputs__control--has-prefix" : undefined,
+        hasVisibleSuffix ? "advance-inputs__control--has-suffix" : undefined
     ]
         .filter(Boolean)
         .join(" ");
 
     const widgetClassName = [
         "advance-inputs",
+        "form-group",
         isReadOnly ? "advance-inputs--readonly" : undefined,
         hasValidationMessage ? "advance-inputs--invalid" : undefined,
         hasValue ? "advance-inputs--has-value" : undefined,
@@ -323,57 +341,51 @@ const isCustomSuffixInteractive =
         .filter(Boolean)
         .join(" ");
 
-const handleCopyText = async (): Promise<void> => {
-    if (!hasValue) {
-        return;
-    }
-
-    try {
-        if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(value);
-        } else {
-            const temporaryTextArea = document.createElement("textarea");
-
-            temporaryTextArea.value = value;
-            temporaryTextArea.style.position = "fixed";
-            temporaryTextArea.style.opacity = "0";
-            temporaryTextArea.style.pointerEvents = "none";
-
-            document.body.appendChild(temporaryTextArea);
-            temporaryTextArea.focus();
-            temporaryTextArea.select();
-
-            document.execCommand("copy");
-            document.body.removeChild(temporaryTextArea);
+    const handleCopyText = async (): Promise<void> => {
+        if (!hasValue) {
+            return;
         }
 
-        setHasCopiedText(true);
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(value);
+            } else {
+                const temporaryTextArea = document.createElement("textarea");
 
-        window.setTimeout(() => {
+                temporaryTextArea.value = value;
+                temporaryTextArea.style.position = "fixed";
+                temporaryTextArea.style.opacity = "0";
+                temporaryTextArea.style.pointerEvents = "none";
+
+                document.body.appendChild(temporaryTextArea);
+                temporaryTextArea.focus();
+                temporaryTextArea.select();
+
+                document.execCommand("copy");
+                document.body.removeChild(temporaryTextArea);
+            }
+
+            setHasCopiedText(true);
+
+            window.setTimeout(() => {
+                setHasCopiedText(false);
+            }, 1500);
+        } catch (error) {
+            console.error("Advance Inputs: Unable to copy text.", error);
             setHasCopiedText(false);
-        }, 1500);
-    } catch (error) {
-        console.error("Advance Inputs: Unable to copy text.", error);
-        setHasCopiedText(false);
-    }
-};
+        }
+    };
 
     const describedByIds = [
         hasValidationMessage ? validationId : undefined,
-        !hasValidationMessage && shouldShowHelperText
-            ? helperTextId
-            : undefined
+        !hasValidationMessage && shouldShowHelperText ? helperTextId : undefined
     ].filter(Boolean);
 
-    const describedById =
-        describedByIds.length > 0
-            ? describedByIds.join(" ")
-            : undefined;
+    const describedById = describedByIds.length > 0 ? describedByIds.join(" ") : undefined;
 
-const passwordToggleLabel =
-    isPasswordVisible
-        ? "Hide password"
-        : "Show password";
+    const passwordToggleLabel = isPasswordVisible
+        ? hidePasswordLabel?.trim() || "Hide password"
+        : showPasswordLabel?.trim() || "Show password";
     const hasVisibleLabel = showLabel && Boolean(labelText?.trim());
     const resolvedInputAriaLabel = hasVisibleLabel
         ? undefined
@@ -383,8 +395,9 @@ const passwordToggleLabel =
         if (isReadOnly) {
             return;
         }
-
-        valueAttribute.setValue(newValue);
+        const transformedValue = applyTextTransformation(newValue);
+        const nextValue = applyInputMask(transformedValue);
+        valueAttribute.setValue(nextValue);
         hasChangedSinceFocus.current = true;
 
         if (applyChangesBehavior === "whileTyping") {
@@ -405,10 +418,7 @@ const passwordToggleLabel =
         setHasValidationStarted(true);
         onLeaveActionHandler.execute();
 
-        if (
-            hasChangedSinceFocus.current &&
-            applyChangesBehavior === "onLeave"
-        ) {
+        if (hasChangedSinceFocus.current && applyChangesBehavior === "onLeave") {
             onChangeActionHandler.execute();
         }
 
@@ -431,9 +441,25 @@ const passwordToggleLabel =
         resetPasswordVisibility();
     };
 
-    const handleInputKeyDown = (
-        event: KeyboardEvent<HTMLInputElement>
-    ): void => {
+    const handleNumberStep = (direction: 1 | -1): void => {
+        if (isReadOnly || inputType !== "number") {
+            return;
+        }
+        const currentValue = Number(value);
+        const baseValue = Number.isFinite(currentValue) ? currentValue : 0;
+        const step = resolvedNumberStep > 0 ? resolvedNumberStep : 1;
+        let nextValue = baseValue + direction * step;
+        if (typeof resolvedNumberMin === "number") {
+            nextValue = Math.max(resolvedNumberMin, nextValue);
+        }
+        if (typeof resolvedNumberMax === "number") {
+            nextValue = Math.min(resolvedNumberMax, nextValue);
+        }
+        valueAttribute.setValue(String(nextValue));
+        hasChangedSinceFocus.current = true;
+    };
+
+    const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
         if (event.key !== "Enter" || event.nativeEvent.isComposing) {
             return;
         }
@@ -446,10 +472,7 @@ const passwordToggleLabel =
 
         onEnterKeyPressActionHandler.execute();
 
-        if (
-            suffixInteraction === "action" &&
-            suffixActionHandler.canExecute
-        ) {
+        if (suffixInteraction === "action" && suffixActionHandler.canExecute) {
             suffixActionHandler.execute();
             return;
         }
@@ -465,13 +488,11 @@ const passwordToggleLabel =
         }
 
         if (showCopyButton && hasValue) {
-            void handleCopyText();
+            handleCopyText();
             return;
         }
 
-        const nextFocusableElement = getNextTabbableElement(
-            event.currentTarget
-        );
+        const nextFocusableElement = getNextTabbableElement(event.currentTarget);
 
         if (nextFocusableElement) {
             nextFocusableElement.focus();
@@ -485,10 +506,7 @@ const passwordToggleLabel =
     }
 
     return (
-        <div
-            className={widgetClassName}
-            style={style}
-        >
+        <div className={widgetClassName} style={style}>
             <Label
                 show={showLabel}
                 text={labelText}
@@ -499,7 +517,7 @@ const passwordToggleLabel =
 
             {isTextReadOnly ? (
                 <div
-                    className="advance-inputs__readonly-text"
+                    className="form-control-static advance-inputs__readonly-text"
                     role="textbox"
                     aria-readonly="true"
                     aria-invalid={hasValidationMessage || undefined}
@@ -509,196 +527,223 @@ const passwordToggleLabel =
                     {value}
                 </div>
             ) : (
-            <div className={controlClassName}>
-                <Prefix
-                    show={showPrefix}
-                    contentType={prefixContentType}
-                    icon={prefixIcon?.value}
-                    text={prefixText}
-                    showAsButton={prefixShowAsButton}
-                    buttonBackgroundColor={prefixButtonBackgroundColor}
-                    buttonIconColor={prefixButtonIconColor}
-                    interactive={prefixInteractive}
-                    ariaLabel={
-                        prefixAriaLabel ||
-                        prefixTooltip ||
-                        "Prefix action"
-                    }
-                    tooltip={prefixTooltip}
-                    disabled={!prefixActionHandler.canExecute}
-                    isExecuting={prefixActionHandler.isExecuting}
-                    onClick={prefixActionHandler.execute}
-                />
+                <div className={controlClassName}>
+                    <Prefix
+                        show={showPrefix}
+                        contentType={prefixContentType}
+                        icon={prefixIcon?.value}
+                        text={
+                            dynamicPrefixText?.status === ValueStatus.Available
+                                ? dynamicPrefixText.value?.trim() || ""
+                                : prefixText
+                        }
+                        showAsButton={prefixShowAsButton}
+                        buttonBackgroundColor={prefixButtonBackgroundColor}
+                        buttonIconColor={prefixButtonIconColor}
+                        interactive={prefixInteractive}
+                        ariaLabel={prefixAriaLabel || prefixTooltip || prefixActionLabel?.trim() || "Prefix action"}
+                        tooltip={prefixTooltip}
+                        disabled={!prefixActionHandler.canExecute}
+                        isExecuting={prefixActionHandler.isExecuting}
+                        onClick={prefixActionHandler.execute}
+                    />
 
-                <Input
-                    id={inputId}
-                    value={value}
-                    placeholder={placeholder || ""}
-                    title={inputTitle}
-                    inputType={effectiveInputType}
-                    autocomplete={autocomplete}
-                    inputMode={inputMode}
-                    spellCheck={spellCheck}
-                    autoFocus={autoFocus}
-                    maxLength={undefined}
-                    tabIndex={tabIndex}
-                    readOnly={isReadOnly}
-                    required={required}
-                    ariaInvalid={hasValidationMessage}
-                    ariaDescribedBy={describedById}
-                    ariaLabel={resolvedInputAriaLabel}
-                    onChange={handleInputChange}
-                    onFocus={handleInputFocus}
-                    onBlur={handleInputBlur}
-                    onKeyDown={handleInputKeyDown}
-                />
+                    <Input
+                        id={inputId}
+                        value={value}
+                        placeholder={placeholder || ""}
+                        title={inputTitle}
+                        inputType={effectiveInputType}
+                        autocomplete={autocomplete}
+                        inputMode={inputMode}
+                        spellCheck={spellCheck}
+                        autoFocus={autoFocus}
+                        maxLength={undefined}
+                        suggestions={suggestionValues}
+                        listId={suggestionListId}
+                        min={resolvedNumberMin}
+                        max={resolvedNumberMax}
+                        step={resolvedNumberStep}
+                        tabIndex={tabIndex}
+                        readOnly={isReadOnly}
+                        required={required}
+                        ariaInvalid={hasValidationMessage}
+                        ariaDescribedBy={describedById}
+                        ariaLabel={resolvedInputAriaLabel}
+                        onChange={handleInputChange}
+                        onFocus={handleInputFocus}
+                        onBlur={handleInputBlur}
+                        onKeyDown={handleInputKeyDown}
+                    />
 
-                {showClearButton ? (
-                    <IconButton
-                        position="suffix"
-                        contentType="icon"
-                  ariaLabel="Clear input"
-tooltip="Clear input"
-                        disabled={isReadOnly || !hasValue}
-                        isExecuting={false}
-                        onClick={handleClear}
-                    >
-                        <BuiltInIcon
-                            name="clear"
-                            className="advance-inputs__built-in-icon"
+                    {suggestionValues.length > 0 ? (
+                        <datalist id={suggestionListId}>
+                            {suggestionValues.map(suggestion => (
+                                <option key={suggestion} value={suggestion} />
+                            ))}
+                        </datalist>
+                    ) : null}
+
+                    {showNumberStepper && inputType === "number" && !isReadOnly ? (
+                        <div className="advance-inputs__stepper" role="group" aria-label="Number stepper">
+                            <button
+                                type="button"
+                                className="advance-inputs__stepper-button"
+                                aria-label="Decrease value"
+                                onClick={() => handleNumberStep(-1)}
+                            >
+                                -
+                            </button>
+                            <button
+                                type="button"
+                                className="advance-inputs__stepper-button"
+                                aria-label="Increase value"
+                                onClick={() => handleNumberStep(1)}
+                            >
+                                +
+                            </button>
+                        </div>
+                    ) : null}
+
+                    {showClearButton ? (
+                        <IconButton
+                            position="suffix"
+                            contentType="icon"
+                            ariaLabel={clearInputLabel?.trim() || "Clear input"}
+                            tooltip={clearInputLabel?.trim() || "Clear input"}
+                            disabled={isReadOnly || !hasValue}
+                            isExecuting={false}
+                            onClick={handleClear}
+                        >
+                            <BuiltInIcon name="clear" className="advance-inputs__built-in-icon" />
+                        </IconButton>
+                    ) : null}
+
+                    {showPasswordToggle ? (
+                        <IconButton
+                            position="suffix"
+                            contentType="icon"
+                            ariaLabel={passwordToggleLabel}
+                            tooltip={passwordToggleLabel}
+                            disabled={isReadOnly}
+                            isExecuting={false}
+                            onClick={togglePasswordVisibility}
+                        >
+                            <BuiltInIcon
+                                name={isPasswordVisible ? "eyeOff" : "eye"}
+                                className="advance-inputs__built-in-icon"
+                            />
+                        </IconButton>
+                    ) : null}
+
+                    {showCopyButton ? (
+                        <IconButton
+                            position="suffix"
+                            contentType="icon"
+                            ariaLabel={
+                                hasCopiedText
+                                    ? textCopiedLabel?.trim() || "Text copied"
+                                    : copyTextLabel?.trim() || "Copy text"
+                            }
+                            tooltip={
+                                hasCopiedText
+                                    ? textCopiedLabel?.trim() || "Text copied"
+                                    : copyTextLabel?.trim() || "Copy text"
+                            }
+                            disabled={!hasValue}
+                            isExecuting={false}
+                            onClick={() => {
+                                handleCopyText();
+                            }}
+                        >
+                            {hasCopiedText ? (
+                                <svg
+                                    className="advance-inputs__built-in-icon"
+                                    viewBox="0 0 24 24"
+                                    width="18"
+                                    height="18"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M20 6 9 17l-5-5" />
+                                </svg>
+                            ) : (
+                                <svg
+                                    className="advance-inputs__built-in-icon"
+                                    viewBox="0 0 24 24"
+                                    width="18"
+                                    height="18"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <rect x="9" y="9" width="11" height="11" rx="2" />
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                                </svg>
+                            )}
+                        </IconButton>
+                    ) : null}
+
+                    {showCustomSuffix ? (
+                        <Suffix
+                            show={showSuffix}
+                            contentType={suffixContentType}
+                            icon={suffixIcon?.value}
+                            text={
+                                dynamicSuffixText?.status === ValueStatus.Available
+                                    ? dynamicSuffixText.value?.trim() || ""
+                                    : suffixText
+                            }
+                            showAsButton={suffixShowAsButton}
+                            buttonBackgroundColor={suffixButtonBackgroundColor}
+                            buttonIconColor={suffixButtonIconColor}
+                            interactive={isCustomSuffixInteractive}
+                            ariaLabel={suffixAriaLabel || suffixTooltip || suffixActionLabel?.trim() || "Suffix action"}
+                            tooltip={suffixTooltip}
+                            disabled={!suffixActionHandler.canExecute}
+                            isExecuting={suffixActionHandler.isExecuting}
+                            onClick={suffixActionHandler.execute}
                         />
-                    </IconButton>
-                ) : null}
-
-                {showPasswordToggle ? (
-                    <IconButton
-                        position="suffix"
-                        contentType="icon"
-                        ariaLabel={passwordToggleLabel}
-                        tooltip={passwordToggleLabel}
-                        disabled={isReadOnly}
-                        isExecuting={false}
-                        onClick={togglePasswordVisibility}
-                    >
-                        <BuiltInIcon
-                            name={isPasswordVisible ? "eyeOff" : "eye"}
-                            className="advance-inputs__built-in-icon"
-                        />
-                    </IconButton>
-                ) : null}
-
-{showCopyButton ? (
-    <IconButton
-        position="suffix"
-        contentType="icon"
-        ariaLabel={hasCopiedText ? "Text copied" : "Copy text"}
-        tooltip={hasCopiedText ? "Copied" : "Copy text"}
-        disabled={!hasValue}
-        isExecuting={false}
-        onClick={() => {
-            void handleCopyText();
-        }}
-    >
-        {hasCopiedText ? (
-            <svg
-                className="advance-inputs__built-in-icon"
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-            >
-                <path d="M20 6 9 17l-5-5" />
-            </svg>
-        ) : (
-            <svg
-                className="advance-inputs__built-in-icon"
-                viewBox="0 0 24 24"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-            >
-                <rect x="9" y="9" width="11" height="11" rx="2" />
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-            </svg>
-        )}
-    </IconButton>
-) : null}
-
-              {showCustomSuffix ? (
-    <Suffix
-        show={showSuffix}
-        contentType={suffixContentType}
-        icon={suffixIcon?.value}
-        text={suffixText}
-        showAsButton={suffixShowAsButton}
-        buttonBackgroundColor={suffixButtonBackgroundColor}
-        buttonIconColor={suffixButtonIconColor}
-        interactive={isCustomSuffixInteractive}
-        ariaLabel={
-            suffixAriaLabel ||
-            suffixTooltip ||
-            "Suffix action"
-        }
-        tooltip={suffixTooltip}
-        disabled={!suffixActionHandler.canExecute}
-        isExecuting={suffixActionHandler.isExecuting}
-        onClick={suffixActionHandler.execute}
-    />
-) : null}
-            </div>
+                    ) : null}
+                </div>
             )}
             <div className="advance-inputs__footer">
-
                 <div className="advance-inputs__footer-left">
                     {hasValidationMessage ? (
                         <div
                             id={validationId}
-                            className="advance-inputs__validation"
+                            className="mx-validation-message advance-inputs__validation"
                             role="alert"
                         >
                             {validationMessage}
                         </div>
                     ) : !hasValidationMessage && shouldShowHelperText ? (
-                        <HelperText
-                            show
-                            text={helperText}
-                            id={helperTextId}
-                        />
+                        <HelperText show text={helperText} id={helperTextId} />
                     ) : shouldReserveMessageSpace ? (
-                        <div
-                            className="advance-inputs__message-spacer"
-                            aria-hidden="true"
-                        />
+                        <div className="advance-inputs__message-spacer" aria-hidden="true" />
                     ) : null}
                 </div>
 
                 {shouldShowCharacterCounter ? (
-                    <div
-                        className={characterCounterClassName}
-                        aria-live="polite"
-                    >
-                        {characterCount} / {resolvedMaxLength}
+                    <div className={characterCounterClassName} aria-live="polite">
+                        {(characterCounterFormat?.trim() || "{count} / {max}")
+                            .replace("{count}", String(characterCount))
+                            .replace("{max}", String(resolvedMaxLength))}
                     </div>
                 ) : null}
-
             </div>
         </div>
     );
 }
 
-function getNextTabbableElement(
-    current: HTMLElement
-): HTMLElement | undefined {
+function getNextTabbableElement(current: HTMLElement): HTMLElement | undefined {
     const elements = Array.from(
         document.querySelectorAll<HTMLElement>(
             "a[href], area[href], button, input:not([type='hidden']), select, textarea, iframe, object, embed, audio[controls], video[controls], summary, [contenteditable], [tabindex]"
@@ -708,18 +753,11 @@ function getNextTabbableElement(
             return false;
         }
 
-        if (
-            element.matches(":disabled") ||
-            element.closest("[inert], [aria-hidden='true']")
-        ) {
+        if (element.matches(":disabled") || element.closest("[inert], [aria-hidden='true']")) {
             return false;
         }
 
-        for (
-            let ancestor: HTMLElement | null = element;
-            ancestor;
-            ancestor = ancestor.parentElement
-        ) {
+        for (let ancestor: HTMLElement | null = element; ancestor; ancestor = ancestor.parentElement) {
             const style = window.getComputedStyle(ancestor);
             if (
                 ancestor.hidden ||
@@ -743,10 +781,7 @@ function getNextTabbableElement(
             return leftTabIndex - rightTabIndex;
         }
 
-        if (
-            left.compareDocumentPosition(right) &
-            Node.DOCUMENT_POSITION_FOLLOWING
-        ) {
+        if (left.compareDocumentPosition(right) === Node.DOCUMENT_POSITION_FOLLOWING) {
             return -1;
         }
 

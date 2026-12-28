@@ -12,28 +12,15 @@ export interface UseActionHandlerResult {
     canExecute: boolean;
 }
 
-export function useActionHandler({
-    action,
-    disabled = false
-}: UseActionHandlerOptions): UseActionHandlerResult {
+export function useActionHandler({ action, disabled = false }: UseActionHandlerOptions): UseActionHandlerResult {
     const [isExecutingLocally, setIsExecutingLocally] = useState(false);
 
     const isExecuting = isExecutingLocally || Boolean(action?.isExecuting);
 
-    const canExecute =
-        Boolean(action) &&
-        Boolean(action?.canExecute) &&
-        !disabled &&
-        !isExecuting;
+    const canExecute = Boolean(action) && Boolean(action?.canExecute) && !disabled && !isExecuting;
 
     const execute = useCallback((): void => {
-        if (
-            !action ||
-            !action.canExecute ||
-            disabled ||
-            action.isExecuting ||
-            isExecutingLocally
-        ) {
+        if (!action || !action.canExecute || disabled || action.isExecuting || isExecutingLocally) {
             return;
         }
 

@@ -8,33 +8,17 @@ type SupportedWebIcon =
           iconClass: string;
       };
 
-export function renderWebIcon(
-    icon?: SupportedWebIcon,
-    className = "advance-inputs__icon"
-): ReactElement | null {
+export function renderWebIcon(icon?: SupportedWebIcon, className = "advance-inputs__icon"): ReactElement | null {
     if (!icon) {
         return null;
     }
 
     if (icon.type === "glyph" || icon.type === "icon") {
-        return (
-            <span
-                className={[className, icon.iconClass].filter(Boolean).join(" ")}
-                aria-hidden="true"
-            />
-        );
+        return <span className={[className, icon.iconClass].filter(Boolean).join(" ")} aria-hidden="true" />;
     }
 
     if (icon.type === "image") {
-        return (
-            <img
-                className={className}
-                src={icon.iconUrl}
-                alt=""
-                aria-hidden="true"
-                draggable={false}
-            />
-        );
+        return <img className={className} src={icon.iconUrl} alt="" aria-hidden="true" draggable={false} />;
     }
 
     return null;

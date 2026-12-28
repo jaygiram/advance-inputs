@@ -34,68 +34,74 @@ export type Problem = {
 };
 
 type BaseProps = {
-  type: "Image" | "Container" | "RowLayout" | "Text" | "DropZone" | "Selectable" | "Datasource";
-  grow?: number; // optionally sets a growth factor if used in a layout (default = 1)
-}
+    type: "Image" | "Container" | "RowLayout" | "Text" | "DropZone" | "Selectable" | "Datasource";
+    grow?: number; // optionally sets a growth factor if used in a layout (default = 1)
+};
 
 type ImageProps = BaseProps & {
-  type: "Image";
-  document?: string; // svg image
-  data?: string; // base64 image
-  property?: object; // widget image property object from Values API
-  width?: number; // sets a fixed maximum width
-  height?: number; // sets a fixed maximum height
-}
+    type: "Image";
+    document?: string; // svg image
+    data?: string; // base64 image
+    property?: object; // widget image property object from Values API
+    width?: number; // sets a fixed maximum width
+    height?: number; // sets a fixed maximum height
+};
 
 type ContainerProps = BaseProps & {
-  type: "Container" | "RowLayout";
-  children: PreviewProps[]; // any other preview element
-  borders?: boolean; // sets borders around the layout to visually group its children
-  borderRadius?: number; // integer. Can be used to create rounded borders
-  backgroundColor?: string; // HTML color, formatted #RRGGBB
-  borderWidth?: number; // sets the border width
-  padding?: number; // integer. adds padding around the container
-}
+    type: "Container" | "RowLayout";
+    children: PreviewProps[]; // any other preview element
+    borders?: boolean; // sets borders around the layout to visually group its children
+    borderRadius?: number; // integer. Can be used to create rounded borders
+    backgroundColor?: string; // HTML color, formatted #RRGGBB
+    borderWidth?: number; // sets the border width
+    padding?: number; // integer. adds padding around the container
+};
 
 type RowLayoutProps = ContainerProps & {
-  type: "RowLayout";
-  columnSize?: "fixed" | "grow" // default is fixed
-}
+    type: "RowLayout";
+    columnSize?: "fixed" | "grow"; // default is fixed
+};
 
 type TextProps = BaseProps & {
-  type: "Text";
-  content: string; // text that should be shown
-  fontSize?: number; // sets the font size
-  fontColor?: string; // HTML color, formatted #RRGGBB
-  bold?: boolean;
-  italic?: boolean;
-}
+    type: "Text";
+    content: string; // text that should be shown
+    fontSize?: number; // sets the font size
+    fontColor?: string; // HTML color, formatted #RRGGBB
+    bold?: boolean;
+    italic?: boolean;
+};
 
 type DropZoneProps = BaseProps & {
-  type: "DropZone";
-  property: object; // widgets property object from Values API
-  placeholder: string; // text to be shown inside the dropzone when empty
-  showDataSourceHeader?: boolean; // true by default. Toggles whether to show a header containing information about the datasource
-}
-
+    type: "DropZone";
+    property: object; // widgets property object from Values API
+    placeholder: string; // text to be shown inside the dropzone when empty
+    showDataSourceHeader?: boolean; // true by default. Toggles whether to show a header containing information about the datasource
+};
 
 type SelectableProps = BaseProps & {
-  type: "Selectable";
-  object: object; // object property instance from the Value API
-  child: PreviewProps; // any type of preview property to visualize the object instance
-}
+    type: "Selectable";
+    object: object; // object property instance from the Value API
+    child: PreviewProps; // any type of preview property to visualize the object instance
+};
 
 type DatasourceProps = BaseProps & {
-  type: "Datasource";
-  property: object | null; // datasource property object from Values API
-  child?: PreviewProps; // any type of preview property component (optional)
-}
+    type: "Datasource";
+    property: object | null; // datasource property object from Values API
+    child?: PreviewProps; // any type of preview property component (optional)
+};
 
-export type PreviewProps = ImageProps | ContainerProps | RowLayoutProps | TextProps | DropZoneProps | SelectableProps | DatasourceProps;
+export type PreviewProps =
+    | ImageProps
+    | ContainerProps
+    | RowLayoutProps
+    | TextProps
+    | DropZoneProps
+    | SelectableProps
+    | DatasourceProps;
 
 export function getProperties(
     values: AdvanceInputsPreviewProps,
-    defaultProperties: Properties /*, target: Platform*/
+    defaultProperties: Properties /* , target: Platform*/
 ): Properties {
     const hiddenKeys = new Set<string>();
 
@@ -151,9 +157,7 @@ export function getProperties(
 
     const filterGroup = (group: PropertyGroup): PropertyGroup => ({
         ...group,
-        properties: group.properties?.filter(
-            property => !hiddenKeys.has(property.key)
-        ),
+        properties: group.properties?.filter(property => !hiddenKeys.has(property.key)),
         propertyGroups: group.propertyGroups?.map(filterGroup)
     });
 
@@ -163,48 +167,30 @@ export function getProperties(
 export function check(values: AdvanceInputsPreviewProps): Problem[] {
     const problems: Problem[] = [];
 
-    if (
-        values.enableMaxLength &&
-        (values.maxLength === null || values.maxLength < 1)
-    ) {
+    if (values.enableMaxLength && (values.maxLength === null || values.maxLength < 1)) {
         problems.push({
             property: "maxLength",
             message: "Maximum length value must be at least 1."
         });
     }
 
-    if (
-        (!values.showLabel || !values.labelText?.trim()) &&
-        !values.inputAriaLabel?.trim()
-    ) {
+    if ((!values.showLabel || !values.labelText?.trim()) && !values.inputAriaLabel?.trim()) {
         problems.push({
             property: "inputAriaLabel",
             severity: "warning",
-            message:
-                "Provide an input ARIA label when no visible label is available."
+            message: "Provide an input ARIA label when no visible label is available."
         });
     }
 
     return problems;
 }
 
-export function getPreview(
-    values: AdvanceInputsPreviewProps,
-    isDarkMode: boolean,
-    _version: number[]
-): PreviewProps {
+export function getPreview(values: AdvanceInputsPreviewProps, isDarkMode: boolean, _version: number[]): PreviewProps {
     const attribute = values.valueAttribute?.trim();
 
-    const formattedAttribute = attribute
-        ? attribute
-              .replace(/[\[\]]/g, "")
-              .replace(/\//g, " / ")
-        : "";
+    const formattedAttribute = attribute ? attribute.replaceAll("[", "").replaceAll("]", "").replace(/\//g, " / ") : "";
 
-    const label =
-        values.labelText?.trim() ||
-        formattedAttribute ||
-        "Configure input field";
+    const label = values.labelText?.trim() || formattedAttribute || "Configure input field";
 
     const validationParts: string[] = [];
 
@@ -213,25 +199,16 @@ export function getPreview(
     }
 
     if (values.validationType !== "none") {
-        validationParts.push(
-            values.validationType.charAt(0).toUpperCase() +
-                values.validationType.slice(1)
-        );
+        validationParts.push(values.validationType.charAt(0).toUpperCase() + values.validationType.slice(1));
     }
 
     if (values.enableMaxLength && values.maxLength) {
         validationParts.push(`Maximum ${values.maxLength} characters`);
     }
 
-    const validationText =
-        validationParts.length > 0
-            ? `Validation: ${validationParts.join(", ")}`
-            : "";
+    const validationText = validationParts.length > 0 ? `Validation: ${validationParts.join(", ")}` : "";
 
-    const showCounter =
-        values.showCharacterCounter &&
-        values.enableMaxLength &&
-        Boolean(values.maxLength);
+    const showCounter = values.showCharacterCounter && values.enableMaxLength && Boolean(values.maxLength);
 
     const footerChildren: PreviewProps[] = [];
 
@@ -254,48 +231,41 @@ export function getPreview(
         });
     }
 
-const children: PreviewProps[] = [];
+    const children: PreviewProps[] = [];
 
-if (values.showLabel) {
-    children.push({
-        type: "Text",
-        content: `${label}${values.required ? " *" : ""}`,
-        bold: true,
-        fontSize: 9
-    });
-}
-
-children.push({
-    type: "Container",
-    borders: true,
-    borderRadius: 4,
-    borderWidth: 1,
-    padding: 7,
-    children: [
-        {
+    if (values.showLabel) {
+        children.push({
             type: "Text",
-            content:
-                values.placeholder?.trim() ||
-                (attribute
-                    ? `[${formattedAttribute}]`
-                    : "No attribute selected"),
-            fontSize: 8,
-            fontColor: attribute
-                ? isDarkMode
-                    ? "#D4D4D4"
-                    : "#475467"
-                : "#D97706"
-        }
-    ]
-});
+            content: `${label}${values.required ? " *" : ""}`,
+            bold: true,
+            fontSize: 9
+        });
+    }
 
-if (footerChildren.length > 0) {
     children.push({
-        type: "RowLayout",
-        columnSize: "grow",
-        children: footerChildren
+        type: "Container",
+        borders: true,
+        borderRadius: 4,
+        borderWidth: 1,
+        padding: 7,
+        children: [
+            {
+                type: "Text",
+                content:
+                    values.placeholder?.trim() || (attribute ? `[${formattedAttribute}]` : "No attribute selected"),
+                fontSize: 8,
+                fontColor: attribute ? (isDarkMode ? "#D4D4D4" : "#475467") : "#D97706"
+            }
+        ]
     });
-}
+
+    if (footerChildren.length > 0) {
+        children.push({
+            type: "RowLayout",
+            columnSize: "grow",
+            children: footerChildren
+        });
+    }
 
     return {
         type: "Container",
@@ -306,10 +276,7 @@ if (footerChildren.length > 0) {
         children
     };
 }
-export function getCustomCaption(
-    values: AdvanceInputsPreviewProps,
-    _platform: Platform
-): string {
+export function getCustomCaption(values: AdvanceInputsPreviewProps, _platform: Platform): string {
     const label = values.labelText?.trim();
     const attribute = values.valueAttribute?.trim();
 
@@ -319,7 +286,8 @@ export function getCustomCaption(
 
     if (attribute) {
         const formattedAttribute = attribute
-            .replace(/[\[\]]/g, "")
+            .replaceAll("[", "")
+            .replaceAll("]", "")
             .replace(/\//g, " / ")
             .replace(/_/g, " ");
 

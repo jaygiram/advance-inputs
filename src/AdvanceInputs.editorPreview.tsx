@@ -17,16 +17,9 @@ export function preview({
 }: AdvanceInputsPreviewProps): ReactElement {
     const attribute = valueAttribute?.trim();
 
-    const formattedAttribute = attribute
-        ? attribute
-              .replace(/[\[\]]/g, "")
-              .replace(/\//g, " / ")
-        : "";
+    const formattedAttribute = attribute ? attribute.replaceAll("[", "").replaceAll("]", "").replace(/\//g, " / ") : "";
 
-    const label =
-        labelText?.trim() ||
-        formattedAttribute ||
-        "Configure input field";
+    const label = labelText?.trim() || formattedAttribute || "Configure input field";
 
     const validationParts: string[] = [];
 
@@ -35,10 +28,7 @@ export function preview({
     }
 
     if (validationType !== "none") {
-        validationParts.push(
-            validationType.charAt(0).toUpperCase() +
-                validationType.slice(1)
-        );
+        validationParts.push(validationType.charAt(0).toUpperCase() + validationType.slice(1));
     }
 
     if (enableMaxLength && maxLength) {
@@ -47,10 +37,7 @@ export function preview({
 
     const showValidation = validationParts.length > 0;
 
-    const showCounter =
-        showCharacterCounter &&
-        enableMaxLength &&
-        Boolean(maxLength);
+    const showCounter = showCharacterCounter && enableMaxLength && Boolean(maxLength);
 
     return (
         <div className="advance-inputs-design-preview">
@@ -59,19 +46,13 @@ export function preview({
                     {label}
 
                     {required ? (
-                        <span className="advance-inputs-design-preview__required">
-                            {" "}
-                            {requiredIndicator || "*"}
-                        </span>
+                        <span className="advance-inputs-design-preview__required"> {requiredIndicator || "*"}</span>
                     ) : null}
                 </div>
             ) : null}
 
             <div className="advance-inputs-design-preview__control">
-                {placeholder?.trim() ||
-                    (attribute
-                        ? `[${formattedAttribute}]`
-                        : "No attribute selected")}
+                {placeholder?.trim() || (attribute ? `[${formattedAttribute}]` : "No attribute selected")}
             </div>
 
             <div className="advance-inputs-design-preview__footer">
@@ -79,15 +60,11 @@ export function preview({
                     {showHelperText && helperText?.trim()
                         ? helperText
                         : showValidation
-                          ? `Validation: ${validationParts.join(", ")}`
-                          : ""}
+                        ? `Validation: ${validationParts.join(", ")}`
+                        : ""}
                 </div>
 
-                {showCounter ? (
-                    <div className="advance-inputs-design-preview__counter">
-                        0 / {maxLength}
-                    </div>
-                ) : null}
+                {showCounter ? <div className="advance-inputs-design-preview__counter">0 / {maxLength}</div> : null}
             </div>
         </div>
     );

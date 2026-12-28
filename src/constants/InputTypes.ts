@@ -1,12 +1,6 @@
 import type { FactoryArg } from "imask";
 
-export type MaskType =
-    | "date"
-    | "phone"
-    | "pan"
-    | "gst"
-    | "ssn"
-    | "custom";
+export type MaskType = "date" | "phone" | "pan" | "gst" | "ssn" | "custom";
 
 export interface InputMaskSettings {
     enabled: boolean;
@@ -18,9 +12,7 @@ export interface InputMaskSettings {
     lazy?: boolean;
 }
 
-export function buildInputMask(
-    settings: InputMaskSettings
-): FactoryArg | undefined {
+export function buildInputMask(settings: InputMaskSettings): FactoryArg | undefined {
     if (!settings.enabled) {
         return undefined;
     }

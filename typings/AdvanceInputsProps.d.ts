@@ -4,9 +4,10 @@
  * @author Mendix Widgets Framework Team
  */
 import { ActionValue, DynamicValue, EditableValue, WebIcon } from "mendix";
+import { Big } from "big.js";
 import { CSSProperties } from "react";
 
-export type InputTypeEnum = "text" | "password" | "email" | "tel" | "url" | "search";
+export type InputTypeEnum = "text" | "password" | "email" | "tel" | "url" | "search" | "number" | "date";
 
 export type AutocompleteEnum =
     | "off"
@@ -23,11 +24,17 @@ export type AutocompleteEnum =
 
 export type InputModeEnum = "text" | "email" | "tel" | "url" | "numeric" | "decimal" | "search" | "none";
 
+export type TextTransformationEnum = "none" | "uppercase" | "lowercase" | "trim" | "titleCase";
+
+export type InputMaskEnum = "none" | "phone" | "card" | "date" | "custom";
+
 export type EditableEnum = "default" | "never" | "conditional";
 
 export type ReadOnlyStyleEnum = "basedOnDataView" | "control" | "text";
 
 export type VisibleEnum = "default" | "conditional";
+
+export type ValidationTimingEnum = "whileTyping" | "onLeave";
 
 export type ValidationTypeEnum = "none" | "numeric" | "decimal" | "alphabet" | "custom";
 
@@ -50,6 +57,10 @@ export interface AdvanceInputsContainerProps {
     dynamicInputTooltip?: DynamicValue<string>;
     autocomplete: AutocompleteEnum;
     inputMode: InputModeEnum;
+    suggestions: string;
+    textTransformation: TextTransformationEnum;
+    inputMask: InputMaskEnum;
+    customMask: string;
     autoFocus: boolean;
     spellCheck: boolean;
     showLabel: boolean;
@@ -62,6 +73,12 @@ export interface AdvanceInputsContainerProps {
     visibleCondition?: DynamicValue<boolean>;
     required: boolean;
     requiredValidationMessage: string;
+    enableMinLength: boolean;
+    minLength: number;
+    minLengthValidationMessage: string;
+    regexPattern: string;
+    regexValidationMessage: string;
+    validationTiming: ValidationTimingEnum;
     validationType: ValidationTypeEnum;
     numericValidationMessage: string;
     decimalValidationMessage: string;
@@ -76,12 +93,25 @@ export interface AdvanceInputsContainerProps {
     reserveMessageSpace: boolean;
     inputTooltip: string;
     inputAriaLabel: string;
+    clearInputLabel: string;
+    showPasswordLabel: string;
+    hidePasswordLabel: string;
+    copyTextLabel: string;
+    textCopiedLabel: string;
+    characterCounterFormat: string;
+    prefixActionLabel: string;
+    suffixActionLabel: string;
     showAsPassword: boolean;
     showCharacterCounter: boolean;
+    showNumberStepper: boolean;
+    numberStep: Big;
+    numberMin?: Big;
+    numberMax?: Big;
     showPrefix: boolean;
     prefixContentType: PrefixContentTypeEnum;
     prefixIcon?: DynamicValue<WebIcon>;
     prefixText: string;
+    dynamicPrefixText?: DynamicValue<string>;
     prefixShowAsButton: boolean;
     prefixButtonBackgroundColor: string;
     prefixButtonIconColor: string;
@@ -95,6 +125,7 @@ export interface AdvanceInputsContainerProps {
     suffixContentType: SuffixContentTypeEnum;
     suffixIcon?: DynamicValue<WebIcon>;
     suffixText: string;
+    dynamicSuffixText?: DynamicValue<string>;
     suffixShowAsButton: boolean;
     suffixButtonBackgroundColor: string;
     suffixButtonIconColor: string;
@@ -124,6 +155,10 @@ export interface AdvanceInputsPreviewProps {
     dynamicInputTooltip: string;
     autocomplete: AutocompleteEnum;
     inputMode: InputModeEnum;
+    suggestions: string;
+    textTransformation: TextTransformationEnum;
+    inputMask: InputMaskEnum;
+    customMask: string;
     autoFocus: boolean;
     spellCheck: boolean;
     showLabel: boolean;
@@ -136,6 +171,12 @@ export interface AdvanceInputsPreviewProps {
     visibleCondition: string;
     required: boolean;
     requiredValidationMessage: string;
+    enableMinLength: boolean;
+    minLength: number | null;
+    minLengthValidationMessage: string;
+    regexPattern: string;
+    regexValidationMessage: string;
+    validationTiming: ValidationTimingEnum;
     validationType: ValidationTypeEnum;
     numericValidationMessage: string;
     decimalValidationMessage: string;
@@ -150,8 +191,20 @@ export interface AdvanceInputsPreviewProps {
     reserveMessageSpace: boolean;
     inputTooltip: string;
     inputAriaLabel: string;
+    clearInputLabel: string;
+    showPasswordLabel: string;
+    hidePasswordLabel: string;
+    copyTextLabel: string;
+    textCopiedLabel: string;
+    characterCounterFormat: string;
+    prefixActionLabel: string;
+    suffixActionLabel: string;
     showAsPassword: boolean;
     showCharacterCounter: boolean;
+    showNumberStepper: boolean;
+    numberStep: number | null;
+    numberMin: number | null;
+    numberMax: number | null;
     showPrefix: boolean;
     prefixContentType: PrefixContentTypeEnum;
     prefixIcon:
@@ -160,6 +213,7 @@ export interface AdvanceInputsPreviewProps {
         | { type: "icon"; iconClass: string }
         | undefined;
     prefixText: string;
+    dynamicPrefixText: string;
     prefixShowAsButton: boolean;
     prefixButtonBackgroundColor: string;
     prefixButtonIconColor: string;
@@ -177,6 +231,7 @@ export interface AdvanceInputsPreviewProps {
         | { type: "icon"; iconClass: string }
         | undefined;
     suffixText: string;
+    dynamicSuffixText: string;
     suffixShowAsButton: boolean;
     suffixButtonBackgroundColor: string;
     suffixButtonIconColor: string;

@@ -7,10 +7,7 @@ export interface BuiltInIconProps {
     className?: string;
 }
 
-export function BuiltInIcon({
-    name,
-    className
-}: BuiltInIconProps): ReactElement {
+export function BuiltInIcon({ name, className }: BuiltInIconProps): ReactElement {
     const commonProps: SVGProps<SVGSVGElement> = {
         width: "1em",
         height: "1em",

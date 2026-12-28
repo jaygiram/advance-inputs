@@ -21,7 +21,7 @@ export function Label({
         return null;
     }
 
-    const labelClassName = ["advance-inputs__label", className].filter(Boolean).join(" ");
+    const labelClassName = ["control-label", "advance-inputs__label", className].filter(Boolean).join(" ");
 
     return (
         <label htmlFor={htmlFor} className={labelClassName}>

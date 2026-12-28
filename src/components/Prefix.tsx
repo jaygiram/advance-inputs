@@ -10,7 +10,6 @@ export interface PrefixProps {
     icon?: WebIcon;
     text: string;
 
-
     showAsButton?: boolean;
     buttonBackgroundColor?: string;
     buttonIconColor?: string;
@@ -42,12 +41,7 @@ export function Prefix({
         return null;
     }
 
-    const content =
-        contentType === "icon"
-            ? renderWebIcon(icon, "advance-inputs__icon")
-            : text.trim()
-              ? text
-              : null;
+    const content = contentType === "icon" ? renderWebIcon(icon, "advance-inputs__icon") : text.trim() ? text : null;
 
     if (!content) {
         return null;
@@ -63,9 +57,7 @@ export function Prefix({
           }
         : undefined;
 
-    const customClassName = showAsButton
-        ? "advance-inputs__affix--button-style"
-        : "advance-inputs__affix--simple-icon";
+    const customClassName = showAsButton ? "advance-inputs__affix--button-style" : "advance-inputs__affix--simple-icon";
 
     if (interactive) {
         return (
@@ -87,16 +79,14 @@ export function Prefix({
 
     return (
         <span
-           className={[
-    "advance-inputs__affix",
-    "advance-inputs__prefix",
+            className={[
+                "advance-inputs__affix",
+                "advance-inputs__prefix",
 
-    showAsButton
-        ? "advance-inputs__affix--button-style"
-        : undefined
-]
-.filter(Boolean)
-.join(" ")}
+                showAsButton ? "advance-inputs__affix--button-style" : undefined
+            ]
+                .filter(Boolean)
+                .join(" ")}
             style={customStyle}
             aria-hidden="true"
             role="presentation"

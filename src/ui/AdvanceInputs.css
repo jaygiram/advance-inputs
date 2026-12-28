@@ -8,8 +8,8 @@
     --advance-inputs-border-hover-color: #9aa4b2;
     --advance-inputs-focus-color: #2563eb;
     --advance-inputs-invalid-color: #d14343;
-    --advance-inputs-text-color: #1f2937;
-    --advance-inputs-muted-color: #6b7280;
+    --advance-inputs-text-color: inherit;
+    --advance-inputs-muted-color: var(--text-muted, #6b7280);
     --advance-inputs-disabled-background: #f3f4f6;
     --advance-inputs-radius: 10px;
     --advance-inputs-focus-ring: rgba(37, 99, 235, 0.18);
@@ -19,7 +19,11 @@
     gap: 0px;
     width: 100%;
     font-family: inherit;
-    color: var(--advance-inputs-text-color, #1f2937);
+    color: var(--advance-inputs-text-color, inherit);
+}
+
+.advance-inputs.form-group {
+    margin-bottom: var(--form-group-margin-bottom, 1rem);
 }
 
 .advance-inputs__label {
@@ -29,6 +33,10 @@
     color: var(--advance-inputs-text-color, #404040);
     margin-left: 2px;
     margin-bottom: 2px !important;
+}
+
+.advance-inputs__label.control-label {
+    color: inherit;
 }
 
 .advance-inputs__required-indicator {
@@ -76,6 +84,14 @@
     white-space: nowrap;
 }
 
+.advance-inputs__input.form-control {
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
 .advance-inputs__input:focus {
     outline: none;
     box-shadow: none;
@@ -118,7 +134,7 @@
 .advance-inputs__message-spacer {
     font-size: 10px;
     line-height: 1.4;
-    MARGIN-LEFT: 2px;
+    margin-left: 2px;
 }
 
 .advance-inputs__helper-text {
@@ -256,6 +272,34 @@
 .advance-inputs__footer-left {
     flex: 1;
     min-width: 0;
+}
+
+.advance-inputs__stepper {
+    display: inline-flex;
+    align-self: stretch;
+    flex-shrink: 0;
+}
+
+.advance-inputs__stepper-button {
+    appearance: none;
+    width: 32px;
+    border: 0;
+    border-left: 1px solid var(--advance-inputs-affix-border, #cdd3da);
+    background: var(--advance-inputs-affix-background, #f5f6f8);
+    color: var(--advance-inputs-affix-color, #555);
+    font: inherit;
+    cursor: pointer;
+}
+
+.advance-inputs__stepper-button:focus-visible {
+    outline: 2px solid var(--advance-inputs-focus-color, #2563eb);
+    outline-offset: -2px;
+}
+
+@media (prefers-contrast: more) {
+    .advance-inputs__control {
+        border-width: 2px;
+    }
 }
 
 .advance-inputs__character-counter {

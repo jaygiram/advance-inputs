@@ -1,7 +1,8 @@
 {
   "extends": "@mendix/pluggable-widgets-tools/configs/tsconfig.base",
   "compilerOptions": {
-    "baseUrl": "./"
+    "moduleResolution": "bundler",
+    "module": "esnext"
   },
   "include": ["./src", "./typings"]
 }
