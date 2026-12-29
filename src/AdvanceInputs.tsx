@@ -296,10 +296,8 @@ function AdvanceInputsView({
     const suggestionListId = `${inputId}-suggestions`;
     const resolvedNumberStep =
         typeof numberStep === "number" ? numberStep : numberStep ? Number(numberStep.toString()) : 1;
-    const resolvedNumberMin =
-        typeof numberMin === "number" ? numberMin : numberMin ? Number(numberMin.toString()) : undefined;
-    const resolvedNumberMax =
-        typeof numberMax === "number" ? numberMax : numberMax ? Number(numberMax.toString()) : undefined;
+    const resolvedNumberMin = numberMin?.value ? Number(numberMin.value.toString()) : undefined;
+    const resolvedNumberMax = numberMax?.value ? Number(numberMax.value.toString()) : undefined;
 
     const { isPasswordVisible, togglePasswordVisibility, resetPasswordVisibility } = usePasswordVisibility();
 

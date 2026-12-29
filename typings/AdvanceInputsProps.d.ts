@@ -103,8 +103,8 @@ export interface AdvanceInputsContainerProps {
     showCharacterCounter: boolean;
     showNumberStepper: boolean;
     numberStep: Big;
-    numberMin?: Big;
-    numberMax?: Big;
+    numberMin?: DynamicValue<Big>;
+    numberMax?: DynamicValue<Big>;
     showPrefix: boolean;
     prefixContentType: PrefixContentTypeEnum;
     prefixIcon?: DynamicValue<WebIcon>;
@@ -194,8 +194,8 @@ export interface AdvanceInputsPreviewProps {
     showCharacterCounter: boolean;
     showNumberStepper: boolean;
     numberStep: number | null;
-    numberMin: number | null;
-    numberMax: number | null;
+    numberMin: string;
+    numberMax: string;
     showPrefix: boolean;
     prefixContentType: PrefixContentTypeEnum;
     prefixIcon:

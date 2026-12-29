@@ -96,8 +96,8 @@
                 <property key="showCharacterCounter" type="boolean" defaultValue="false"><caption>Show character counter</caption><description>Displays the entered character count together with the configured maximum length.</description></property>
                 <property key="showNumberStepper" type="boolean" defaultValue="false"><caption>Show number stepper</caption><description>Shows increment and decrement buttons when Input type is Number.</description></property>
                 <property key="numberStep" type="decimal" defaultValue="1"><caption>Number step</caption><description>Amount added or removed by the number stepper.</description></property>
-                <property key="numberMin" type="decimal" required="false"><caption>Minimum number</caption><description>Optional minimum value for number inputs and the stepper.</description></property>
-                <property key="numberMax" type="decimal" required="false"><caption>Maximum number</caption><description>Optional maximum value for number inputs and the stepper.</description></property>
+                <property key="numberMin" type="expression" required="false"><caption>Minimum number</caption><description>Optional minimum value for number inputs and the stepper.</description><returnType type="Decimal"/></property>
+                <property key="numberMax" type="expression" required="false"><caption>Maximum number</caption><description>Optional maximum value for number inputs and the stepper.</description><returnType type="Decimal"/></property>
             </propertyGroup>
         </propertyGroup>
         <propertyGroup caption="Prefix">
