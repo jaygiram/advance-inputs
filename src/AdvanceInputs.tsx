@@ -1,4 +1,4 @@
-import { KeyboardEvent, ReactElement, useRef, useState } from "react";
+import { KeyboardEvent, ReactElement, useEffect, useRef, useState } from "react";
 import { ValueStatus } from "mendix";
 import { AdvanceInputsContainerProps } from "../typings/AdvanceInputsProps";
 import { BuiltInIcon } from "./components/BuiltInIcon";
@@ -44,6 +44,26 @@ const TEXT_KEYS = [
     "suffixAriaLabel",
     "characterCounterFormat"
 ] as const;
+
+const AUTOCOMPLETE_MAP: Record<AdvanceInputsContainerProps["autocomplete"], string> = {
+    off: "off",
+    on: "on",
+    name: "name",
+    givenName: "given-name",
+    familyName: "family-name",
+    email: "email",
+    username: "username",
+    currentPassword: "current-password",
+    newPassword: "new-password",
+    tel: "tel",
+    organization: "organization"
+};
+
+function getDecimalPlaces(value: string): number {
+    const trimmed = value.trim();
+    const dotIndex = trimmed.indexOf(".");
+    return dotIndex >= 0 ? trimmed.length - dotIndex - 1 : 0;
+}
 
 type TextKey = (typeof TEXT_KEYS)[number];
 type ViewProps = Omit<AdvanceInputsContainerProps, TextKey> & Record<TextKey, string>;
@@ -155,9 +175,32 @@ function AdvanceInputsView({
     const [hasValidationStarted, setHasValidationStarted] = useState(false);
     const [hasCopiedText, setHasCopiedText] = useState(false);
     const hasChangedSinceFocus = useRef(false);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const copyResetTimeoutRef = useRef<number | undefined>(undefined);
     const value = valueAttribute.value ?? "";
+    const isValueLoading = valueAttribute.status === ValueStatus.Loading;
     const resolvedMaxLength = enableMaxLength && typeof maxLength === "number" && maxLength > 0 ? maxLength : undefined;
-    const applyTextTransformation = (inputValue: string): string => {
+
+    useEffect(() => {
+        return () => {
+            if (copyResetTimeoutRef.current !== undefined) {
+                window.clearTimeout(copyResetTimeoutRef.current);
+            }
+        };
+    }, []);
+
+    const { isPasswordVisible, togglePasswordVisibility, resetPasswordVisibility } = usePasswordVisibility();
+
+    const effectiveInputType =
+        suffixInteraction === "passwordToggle"
+            ? isPasswordVisible
+                ? "text"
+                : "password"
+            : showAsPassword
+            ? "password"
+            : inputType;
+
+    const applyTextTransformation = (inputValue: string, applyTrim: boolean): string => {
         if (textTransformation === "uppercase") {
             return inputValue.toUpperCase();
         }
@@ -165,14 +208,17 @@ function AdvanceInputsView({
             return inputValue.toLowerCase();
         }
         if (textTransformation === "trim") {
-            return inputValue.trim();
+            return applyTrim ? inputValue.trim() : inputValue;
         }
         if (textTransformation === "titleCase") {
-            return inputValue.toLowerCase().replace(/\b\p{L}/gu, letter => letter.toUpperCase());
+            return inputValue.toLowerCase().replace(/(?<!\p{L})\p{L}/gu, letter => letter.toUpperCase());
         }
         return inputValue;
     };
     const applyInputMask = (inputValue: string): string => {
+        if (effectiveInputType === "date" || effectiveInputType === "number") {
+            return inputValue;
+        }
         const pattern =
             inputMask === "phone"
                 ? "(000) 000-0000"
@@ -189,28 +235,35 @@ function AdvanceInputsView({
         let patternIndex = 0;
         let result = "";
         for (const character of inputValue) {
-            while (patternIndex < pattern.length) {
-                const maskCharacter = pattern[patternIndex++];
-                if (maskCharacter === "0" && /\d/.test(character)) {
-                    result += character;
+            let pendingLiterals = "";
+            let scanIndex = patternIndex;
+            while (scanIndex < pattern.length) {
+                const maskCharacter = pattern[scanIndex++];
+                if (maskCharacter === "0") {
+                    if (/\d/.test(character)) {
+                        result += pendingLiterals + character;
+                        patternIndex = scanIndex;
+                    }
                     break;
                 }
-                if (maskCharacter === "A" && /\p{L}/u.test(character)) {
-                    result += character.toUpperCase();
+                if (maskCharacter === "A") {
+                    if (/\p{L}/u.test(character)) {
+                        const transformedCharacter =
+                            textTransformation === "lowercase" ? character : character.toUpperCase();
+                        result += pendingLiterals + transformedCharacter;
+                        patternIndex = scanIndex;
+                    }
                     break;
                 }
-                if (!["0", "A"].includes(maskCharacter)) {
-                    result += maskCharacter;
-                    continue;
-                }
-                return applyTextTransformation(result);
+                pendingLiterals += maskCharacter;
             }
         }
-        return applyTextTransformation(result);
+        return result;
     };
     const isConditionalEditabilityAvailable =
         editableCondition?.status === ValueStatus.Available && editableCondition.value === true;
     const isReadOnly =
+        isValueLoading ||
         valueAttribute.readOnly ||
         editable === "never" ||
         (editable === "conditional" && !isConditionalEditabilityAvailable);
@@ -281,7 +334,7 @@ function AdvanceInputsView({
 
         return undefined;
     };
-    const currentWidgetValidationMessage = getWidgetValidationMessage(value);
+    const currentWidgetValidationMessage = isValueLoading ? undefined : getWidgetValidationMessage(value);
 
     const widgetValidationMessage =
         validationTiming === "whileTyping" || hasValidationStarted ? currentWidgetValidationMessage : undefined;
@@ -289,17 +342,25 @@ function AdvanceInputsView({
 
     const hasValidationMessage = Boolean(validationMessage?.trim());
     const hasValue = value.length > 0;
-    const suggestionValues = (suggestions || "")
-        .split(",")
-        .map(suggestion => suggestion.trim())
-        .filter(Boolean);
+    const suggestionValues = Array.from(
+        new Set(
+            (suggestions || "")
+                .split(",")
+                .map(suggestion => suggestion.trim())
+                .filter(Boolean)
+        )
+    );
     const suggestionListId = `${inputId}-suggestions`;
     const resolvedNumberStep =
         typeof numberStep === "number" ? numberStep : numberStep ? Number(numberStep.toString()) : 1;
-    const resolvedNumberMin = numberMin?.value ? Number(numberMin.value.toString()) : undefined;
-    const resolvedNumberMax = numberMax?.value ? Number(numberMax.value.toString()) : undefined;
-
-    const { isPasswordVisible, togglePasswordVisibility, resetPasswordVisibility } = usePasswordVisibility();
+    const resolvedNumberMin =
+        numberMin?.status === ValueStatus.Available && numberMin.value !== undefined
+            ? Number(numberMin.value.toString())
+            : undefined;
+    const resolvedNumberMax =
+        numberMax?.status === ValueStatus.Available && numberMax.value !== undefined
+            ? Number(numberMax.value.toString())
+            : undefined;
 
     const prefixActionHandler = useActionHandler({
         action: prefixAction,
@@ -335,15 +396,6 @@ function AdvanceInputsView({
 
     const shouldReserveMessageSpace = reserveMessageSpace && !hasValidationMessage && !shouldShowHelperText;
 
-    const effectiveInputType =
-        suffixInteraction === "passwordToggle"
-            ? isPasswordVisible
-                ? "text"
-                : "password"
-            : showAsPassword
-            ? "password"
-            : inputType;
-
     const isTextReadOnly = isReadOnly && readOnlyStyle === "text";
 
     const showClearButton = suffixInteraction === "clear" && hasValue;
@@ -358,7 +410,8 @@ function AdvanceInputsView({
 
     const hasVisibleSuffix = showClearButton || showPasswordToggle || showCopyButton || showCustomSuffix;
 
-    const hasAffix = showPrefix || hasVisibleSuffix || (showNumberStepper && inputType === "number" && !isReadOnly);
+    const hasAffix =
+        showPrefix || hasVisibleSuffix || (showNumberStepper && effectiveInputType === "number" && !isReadOnly);
 
     const controlClassName = hasAffix ? "advance-inputs__control input-group" : "advance-inputs__control";
 
@@ -392,8 +445,13 @@ function AdvanceInputsView({
 
             setHasCopiedText(true);
 
-            window.setTimeout(() => {
+            if (copyResetTimeoutRef.current !== undefined) {
+                window.clearTimeout(copyResetTimeoutRef.current);
+            }
+
+            copyResetTimeoutRef.current = window.setTimeout(() => {
                 setHasCopiedText(false);
+                copyResetTimeoutRef.current = undefined;
             }, 1500);
         } catch (error) {
             console.error("Advance Inputs: Unable to copy text.", error);
@@ -417,8 +475,8 @@ function AdvanceInputsView({
         if (isReadOnly) {
             return;
         }
-        const transformedValue = applyTextTransformation(newValue);
-        const nextValue = applyInputMask(transformedValue);
+        const maskedValue = applyInputMask(newValue);
+        const nextValue = applyTextTransformation(maskedValue, false);
         valueAttribute.setValue(nextValue);
         hasChangedSinceFocus.current = true;
 
@@ -435,6 +493,14 @@ function AdvanceInputsView({
     const handleInputBlur = (): void => {
         if (isReadOnly) {
             return;
+        }
+
+        if (textTransformation === "trim") {
+            const trimmedValue = value.trim();
+            if (trimmedValue !== value) {
+                valueAttribute.setValue(trimmedValue);
+                hasChangedSinceFocus.current = true;
+            }
         }
 
         setHasValidationStarted(true);
@@ -455,8 +521,9 @@ function AdvanceInputsView({
         valueAttribute.setValue("");
         hasChangedSinceFocus.current = true;
 
-        if (applyChangesBehavior === "whileTyping") {
+        if (applyChangesBehavior === "whileTyping" || document.activeElement !== inputRef.current) {
             onChangeActionHandler.execute();
+            hasChangedSinceFocus.current = false;
         }
 
         setHasValidationStarted(true);
@@ -464,21 +531,23 @@ function AdvanceInputsView({
     };
 
     const handleNumberStep = (direction: 1 | -1): void => {
-        if (isReadOnly || inputType !== "number") {
+        if (isReadOnly || effectiveInputType !== "number") {
             return;
         }
         const currentValue = Number(value);
         const baseValue = Number.isFinite(currentValue) ? currentValue : 0;
-        const step = resolvedNumberStep > 0 ? resolvedNumberStep : 1;
-        let nextValue = baseValue + direction * step;
-        if (typeof resolvedNumberMin === "number") {
+        const step = Number.isFinite(resolvedNumberStep) && resolvedNumberStep > 0 ? resolvedNumberStep : 1;
+        const precision = Math.max(getDecimalPlaces(String(baseValue)), getDecimalPlaces(String(step)));
+        let nextValue = Number((baseValue + direction * step).toFixed(precision));
+        if (typeof resolvedNumberMin === "number" && Number.isFinite(resolvedNumberMin)) {
             nextValue = Math.max(resolvedNumberMin, nextValue);
         }
-        if (typeof resolvedNumberMax === "number") {
+        if (typeof resolvedNumberMax === "number" && Number.isFinite(resolvedNumberMax)) {
             nextValue = Math.min(resolvedNumberMax, nextValue);
         }
         valueAttribute.setValue(String(nextValue));
-        hasChangedSinceFocus.current = true;
+        hasChangedSinceFocus.current = false;
+        onChangeActionHandler.execute();
     };
 
     const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
@@ -496,16 +565,6 @@ function AdvanceInputsView({
 
         if (suffixInteraction === "action" && suffixActionHandler.canExecute) {
             suffixActionHandler.execute();
-            return;
-        }
-
-        if (showClearButton && !isReadOnly && hasValue) {
-            handleClear();
-            return;
-        }
-
-        if (showPasswordToggle && !isReadOnly) {
-            togglePasswordVisibility();
             return;
         }
 
@@ -564,21 +623,22 @@ function AdvanceInputsView({
                     />
 
                     <Input
+                        ref={inputRef}
                         id={inputId}
                         value={value}
                         placeholder={placeholder || ""}
                         title={inputTitle}
                         inputType={effectiveInputType}
-                        autocomplete={autocomplete}
+                        autocomplete={AUTOCOMPLETE_MAP[autocomplete] ?? autocomplete}
                         inputMode={inputMode}
                         spellCheck={spellCheck}
                         autoFocus={autoFocus}
                         maxLength={undefined}
                         suggestions={suggestionValues}
                         listId={suggestionListId}
-                        min={resolvedNumberMin}
-                        max={resolvedNumberMax}
-                        step={resolvedNumberStep}
+                        min={effectiveInputType === "number" ? resolvedNumberMin : undefined}
+                        max={effectiveInputType === "number" ? resolvedNumberMax : undefined}
+                        step={effectiveInputType === "number" ? resolvedNumberStep : undefined}
                         tabIndex={tabIndex}
                         readOnly={isReadOnly}
                         required={required}
@@ -591,7 +651,7 @@ function AdvanceInputsView({
                         onKeyDown={handleInputKeyDown}
                     />
 
-                    {showNumberStepper && inputType === "number" && !isReadOnly ? (
+                    {showNumberStepper && effectiveInputType === "number" && !isReadOnly ? (
                         <>
                             <button
                                 type="button"
@@ -632,7 +692,7 @@ function AdvanceInputsView({
                             contentType="icon"
                             ariaLabel={passwordToggleLabel}
                             tooltip={passwordToggleLabel}
-                            disabled={isReadOnly}
+                            disabled={false}
                             isExecuting={false}
                             onClick={togglePasswordVisibility}
                         >
@@ -663,38 +723,10 @@ function AdvanceInputsView({
                                 handleCopyText();
                             }}
                         >
-                            {hasCopiedText ? (
-                                <svg
-                                    className="advance-inputs__built-in-icon"
-                                    viewBox="0 0 24 24"
-                                    width="18"
-                                    height="18"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M20 6 9 17l-5-5" />
-                                </svg>
-                            ) : (
-                                <svg
-                                    className="advance-inputs__built-in-icon"
-                                    viewBox="0 0 24 24"
-                                    width="18"
-                                    height="18"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <rect x="9" y="9" width="11" height="11" rx="2" />
-                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                                </svg>
-                            )}
+                            <BuiltInIcon
+                                name={hasCopiedText ? "check" : "copy"}
+                                className="advance-inputs__built-in-icon"
+                            />
                         </IconButton>
                     ) : null}
 
@@ -742,7 +774,7 @@ function AdvanceInputsView({
                 </div>
 
                 {shouldShowCharacterCounter ? (
-                    <div className={characterCounterClassName} aria-live="polite">
+                    <div className={characterCounterClassName}>
                         {(characterCounterFormat.trim() || "%count% / %max%")
                             .replace("%count%", String(characterCount))
                             .replace("%max%", String(resolvedMaxLength))}
@@ -784,18 +816,30 @@ function getNextTabbableElement(current: HTMLElement): HTMLElement | undefined {
     });
 
     elements.sort((left, right) => {
-        const leftTabIndex = left.tabIndex > 0 ? left.tabIndex : 0;
-        const rightTabIndex = right.tabIndex > 0 ? right.tabIndex : 0;
+        if (left === right) {
+            return 0;
+        }
+
+        const leftTabIndex = left.tabIndex > 0 ? left.tabIndex : Number.POSITIVE_INFINITY;
+        const rightTabIndex = right.tabIndex > 0 ? right.tabIndex : Number.POSITIVE_INFINITY;
 
         if (leftTabIndex !== rightTabIndex) {
             return leftTabIndex - rightTabIndex;
         }
 
-        if (left.compareDocumentPosition(right) === Node.DOCUMENT_POSITION_FOLLOWING) {
+        const position = left.compareDocumentPosition(right);
+
+        // eslint-disable-next-line no-bitwise
+        if (position & Node.DOCUMENT_POSITION_FOLLOWING) {
             return -1;
         }
 
-        return 1;
+        // eslint-disable-next-line no-bitwise
+        if (position & Node.DOCUMENT_POSITION_PRECEDING) {
+            return 1;
+        }
+
+        return 0;
     });
 
     const currentIndex = elements.indexOf(current);

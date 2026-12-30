@@ -91,7 +91,6 @@
                 <property key="suffixActionLabel" type="textTemplate" required="false"><caption>Suffix action label</caption><description>Translatable fallback accessible label for the suffix action.</description><translations><translation lang="en_US">Suffix action</translation><translation lang="nl_NL">Actie na invoerveld</translation><translation lang="de_DE">Aktion nach dem Eingabefeld</translation></translations></property>
             </propertyGroup>
             <propertyGroup caption="Advanced behaviour">
-                <!-- Input mask is intentionally not exposed until masking and caret handling are fully supported. -->
                 <property key="showAsPassword" type="boolean" defaultValue="false"><caption>Show as password</caption><description>Renders a password field and overrides Input type. The password-toggle suffix can still reveal the value.</description></property>
                 <property key="showCharacterCounter" type="boolean" defaultValue="false"><caption>Show character counter</caption><description>Displays the entered character count together with the configured maximum length.</description></property>
                 <property key="showNumberStepper" type="boolean" defaultValue="false"><caption>Show number stepper</caption><description>Shows increment and decrement buttons when Input type is Number.</description></property>
@@ -129,7 +128,7 @@
             <property key="onChangeAction" type="action" required="false"><caption>On change</caption><description>Action executed after the value changes.</description></property>
             <property key="onEnterAction" type="action" required="false"><caption>On enter</caption><description>Action executed when the input receives focus.</description></property>
             <property key="onLeaveAction" type="action" required="false"><caption>On leave</caption><description>Action executed when the input loses focus.</description></property>
-            <property key="onEnterKeyPressAction" type="action" required="false"><caption>On Enter key press</caption><description>Action executed when the Enter key is pressed; Enter also runs an available suffix interaction or advances focus when none is available.</description></property>
+            <property key="onEnterKeyPressAction" type="action" required="false"><caption>On Enter key press</caption><description>Action executed when the Enter key is pressed; Enter also runs a custom suffix action or copy interaction, or advances focus otherwise.</description></property>
             <property key="applyChangesBehavior" type="enumeration" defaultValue="onLeave"><caption>Apply changes</caption><description>Determines when the On change action runs.</description><enumerationValues><enumerationValue key="onLeave">When user leaves input field</enumerationValue><enumerationValue key="whileTyping">While user is entering data</enumerationValue></enumerationValues></property>
         </propertyGroup>
     </properties>

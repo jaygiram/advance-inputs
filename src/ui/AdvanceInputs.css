@@ -26,6 +26,12 @@
     border-bottom-right-radius: 0;
 }
 
+.advance-inputs .input-group > :focus,
+.advance-inputs .input-group > :focus-visible {
+    position: relative;
+    z-index: 2;
+}
+
 .advance-inputs__affix,
 .advance-inputs__affix-button {
     display: inline-flex;
