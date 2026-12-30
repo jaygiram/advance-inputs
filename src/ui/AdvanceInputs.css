@@ -3,6 +3,21 @@
     width: 100%;
 }
 
+.advance-inputs__control.has-feedback {
+    position: relative;
+}
+
+.advance-inputs .form-control-feedback {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    pointer-events: none;
+}
+
 .advance-inputs .input-group {
     display: flex;
     width: 100%;
@@ -58,6 +73,11 @@ span.advance-inputs__icon {
     justify-content: space-between;
     align-items: flex-start;
     gap: 12px;
+    margin-top: 4px;
+}
+
+.advance-inputs__footer .help-block {
+    margin: 0;
 }
 
 .advance-inputs__footer-left {

@@ -283,8 +283,8 @@ function AdvanceInputsView({
 
     const characterCounterClassName = [
         "advance-inputs__character-counter",
-        "text-muted",
-        resolvedMaxLength !== undefined && characterCount > resolvedMaxLength ? "text-danger" : undefined
+        "small",
+        resolvedMaxLength !== undefined && characterCount > resolvedMaxLength ? "text-danger" : "text-muted"
     ]
         .filter(Boolean)
         .join(" ");
@@ -410,12 +410,37 @@ function AdvanceInputsView({
 
     const hasVisibleSuffix = showClearButton || showPasswordToggle || showCopyButton || showCustomSuffix;
 
-    const hasAffix =
-        showPrefix || hasVisibleSuffix || (showNumberStepper && effectiveInputType === "number" && !isReadOnly);
+    const hasValidationRules =
+        required || enableMinLength || enableMaxLength || Boolean(regexPattern?.trim()) || validationType !== "none";
 
-    const controlClassName = hasAffix ? "advance-inputs__control input-group" : "advance-inputs__control";
+    const isCustomValidationPending =
+        validationType === "custom" && customValidationExpression?.status !== ValueStatus.Available;
 
-    const widgetClassName = ["advance-inputs", hasValidationMessage ? "has-error" : undefined]
+    const isValid =
+        !isReadOnly &&
+        !isValueLoading &&
+        !isCustomValidationPending &&
+        !hasValidationMessage &&
+        hasValue &&
+        hasValidationRules &&
+        (validationTiming === "whileTyping" || hasValidationStarted) &&
+        !currentWidgetValidationMessage;
+
+    const showNumberStepperButtons = showNumberStepper && effectiveInputType === "number" && !isReadOnly;
+
+    const hasAffix = showPrefix || hasVisibleSuffix || showNumberStepperButtons;
+
+    const showValidIcon = isValid && !hasVisibleSuffix && !showNumberStepperButtons;
+
+    const controlClassName = ["advance-inputs__control", showValidIcon ? "has-feedback" : undefined]
+        .filter(Boolean)
+        .join(" ");
+
+    const widgetClassName = [
+        "advance-inputs",
+        hasValidationMessage ? "has-error" : undefined,
+        isValid ? "has-success" : undefined
+    ]
         .filter(Boolean)
         .join(" ");
 
@@ -602,154 +627,164 @@ function AdvanceInputsView({
                 </div>
             ) : (
                 <div className={controlClassName}>
-                    <Prefix
-                        show={showPrefix}
-                        contentType={prefixContentType}
-                        icon={prefixIcon?.value}
-                        text={
-                            dynamicPrefixText?.status === ValueStatus.Available
-                                ? dynamicPrefixText.value?.trim() || ""
-                                : prefixText
-                        }
-                        showAsButton={prefixShowAsButton}
-                        buttonBackgroundColor={prefixButtonBackgroundColor}
-                        buttonIconColor={prefixButtonIconColor}
-                        interactive={prefixInteractive}
-                        ariaLabel={prefixAriaLabel || prefixTooltip || prefixActionLabel?.trim() || "Prefix action"}
-                        tooltip={prefixTooltip}
-                        disabled={!prefixActionHandler.canExecute}
-                        isExecuting={prefixActionHandler.isExecuting}
-                        onClick={prefixActionHandler.execute}
-                    />
-
-                    <Input
-                        ref={inputRef}
-                        id={inputId}
-                        value={value}
-                        placeholder={placeholder || ""}
-                        title={inputTitle}
-                        inputType={effectiveInputType}
-                        autocomplete={AUTOCOMPLETE_MAP[autocomplete] ?? autocomplete}
-                        inputMode={inputMode}
-                        spellCheck={spellCheck}
-                        autoFocus={autoFocus}
-                        maxLength={undefined}
-                        suggestions={suggestionValues}
-                        listId={suggestionListId}
-                        min={effectiveInputType === "number" ? resolvedNumberMin : undefined}
-                        max={effectiveInputType === "number" ? resolvedNumberMax : undefined}
-                        step={effectiveInputType === "number" ? resolvedNumberStep : undefined}
-                        tabIndex={tabIndex}
-                        readOnly={isReadOnly}
-                        required={required}
-                        ariaInvalid={hasValidationMessage}
-                        ariaDescribedBy={describedById}
-                        ariaLabel={resolvedInputAriaLabel}
-                        onChange={handleInputChange}
-                        onFocus={handleInputFocus}
-                        onBlur={handleInputBlur}
-                        onKeyDown={handleInputKeyDown}
-                    />
-
-                    {showNumberStepper && effectiveInputType === "number" && !isReadOnly ? (
-                        <>
-                            <button
-                                type="button"
-                                className="btn btn-default advance-inputs__affix-button"
-                                aria-label={decreaseValueLabel.trim() || "Decrease value"}
-                                onClick={() => handleNumberStep(-1)}
-                            >
-                                −
-                            </button>
-                            <button
-                                type="button"
-                                className="btn btn-default advance-inputs__affix-button"
-                                aria-label={increaseValueLabel.trim() || "Increase value"}
-                                onClick={() => handleNumberStep(1)}
-                            >
-                                +
-                            </button>
-                        </>
-                    ) : null}
-
-                    {showClearButton ? (
-                        <IconButton
-                            position="suffix"
-                            contentType="icon"
-                            ariaLabel={clearInputLabel?.trim() || "Clear input"}
-                            tooltip={clearInputLabel?.trim() || "Clear input"}
-                            disabled={isReadOnly || !hasValue}
-                            isExecuting={false}
-                            onClick={handleClear}
-                        >
-                            <BuiltInIcon name="clear" className="advance-inputs__built-in-icon" />
-                        </IconButton>
-                    ) : null}
-
-                    {showPasswordToggle ? (
-                        <IconButton
-                            position="suffix"
-                            contentType="icon"
-                            ariaLabel={passwordToggleLabel}
-                            tooltip={passwordToggleLabel}
-                            disabled={false}
-                            isExecuting={false}
-                            onClick={togglePasswordVisibility}
-                        >
-                            <BuiltInIcon
-                                name={isPasswordVisible ? "eyeOff" : "eye"}
-                                className="advance-inputs__built-in-icon"
-                            />
-                        </IconButton>
-                    ) : null}
-
-                    {showCopyButton ? (
-                        <IconButton
-                            position="suffix"
-                            contentType="icon"
-                            ariaLabel={
-                                hasCopiedText
-                                    ? textCopiedLabel?.trim() || "Text copied"
-                                    : copyTextLabel?.trim() || "Copy text"
-                            }
-                            tooltip={
-                                hasCopiedText
-                                    ? textCopiedLabel?.trim() || "Text copied"
-                                    : copyTextLabel?.trim() || "Copy text"
-                            }
-                            disabled={!hasValue}
-                            isExecuting={false}
-                            onClick={() => {
-                                handleCopyText();
-                            }}
-                        >
-                            <BuiltInIcon
-                                name={hasCopiedText ? "check" : "copy"}
-                                className="advance-inputs__built-in-icon"
-                            />
-                        </IconButton>
-                    ) : null}
-
-                    {showCustomSuffix ? (
-                        <Suffix
-                            show={showSuffix}
-                            contentType={suffixContentType}
-                            icon={suffixIcon?.value}
+                    <div className={hasAffix ? "input-group" : undefined}>
+                        <Prefix
+                            show={showPrefix}
+                            contentType={prefixContentType}
+                            icon={prefixIcon?.value}
                             text={
-                                dynamicSuffixText?.status === ValueStatus.Available
-                                    ? dynamicSuffixText.value?.trim() || ""
-                                    : suffixText
+                                dynamicPrefixText?.status === ValueStatus.Available
+                                    ? dynamicPrefixText.value?.trim() || ""
+                                    : prefixText
                             }
-                            showAsButton={suffixShowAsButton}
-                            buttonBackgroundColor={suffixButtonBackgroundColor}
-                            buttonIconColor={suffixButtonIconColor}
-                            interactive={isCustomSuffixInteractive}
-                            ariaLabel={suffixAriaLabel || suffixTooltip || suffixActionLabel?.trim() || "Suffix action"}
-                            tooltip={suffixTooltip}
-                            disabled={!suffixActionHandler.canExecute}
-                            isExecuting={suffixActionHandler.isExecuting}
-                            onClick={suffixActionHandler.execute}
+                            showAsButton={prefixShowAsButton}
+                            buttonBackgroundColor={prefixButtonBackgroundColor}
+                            buttonIconColor={prefixButtonIconColor}
+                            interactive={prefixInteractive}
+                            ariaLabel={prefixAriaLabel || prefixTooltip || prefixActionLabel?.trim() || "Prefix action"}
+                            tooltip={prefixTooltip}
+                            disabled={!prefixActionHandler.canExecute}
+                            isExecuting={prefixActionHandler.isExecuting}
+                            onClick={prefixActionHandler.execute}
                         />
+
+                        <Input
+                            ref={inputRef}
+                            id={inputId}
+                            value={value}
+                            placeholder={placeholder || ""}
+                            title={inputTitle}
+                            inputType={effectiveInputType}
+                            autocomplete={AUTOCOMPLETE_MAP[autocomplete] ?? autocomplete}
+                            inputMode={inputMode}
+                            spellCheck={spellCheck}
+                            autoFocus={autoFocus}
+                            maxLength={undefined}
+                            suggestions={suggestionValues}
+                            listId={suggestionListId}
+                            min={effectiveInputType === "number" ? resolvedNumberMin : undefined}
+                            max={effectiveInputType === "number" ? resolvedNumberMax : undefined}
+                            step={effectiveInputType === "number" ? resolvedNumberStep : undefined}
+                            tabIndex={tabIndex}
+                            readOnly={isReadOnly}
+                            required={required}
+                            ariaInvalid={hasValidationMessage}
+                            ariaDescribedBy={describedById}
+                            ariaLabel={resolvedInputAriaLabel}
+                            onChange={handleInputChange}
+                            onFocus={handleInputFocus}
+                            onBlur={handleInputBlur}
+                            onKeyDown={handleInputKeyDown}
+                        />
+
+                        {showNumberStepperButtons ? (
+                            <>
+                                <button
+                                    type="button"
+                                    className="btn btn-default advance-inputs__affix-button"
+                                    aria-label={decreaseValueLabel.trim() || "Decrease value"}
+                                    onClick={() => handleNumberStep(-1)}
+                                >
+                                    −
+                                </button>
+                                <button
+                                    type="button"
+                                    className="btn btn-default advance-inputs__affix-button"
+                                    aria-label={increaseValueLabel.trim() || "Increase value"}
+                                    onClick={() => handleNumberStep(1)}
+                                >
+                                    +
+                                </button>
+                            </>
+                        ) : null}
+
+                        {showClearButton ? (
+                            <IconButton
+                                position="suffix"
+                                contentType="icon"
+                                ariaLabel={clearInputLabel?.trim() || "Clear input"}
+                                tooltip={clearInputLabel?.trim() || "Clear input"}
+                                disabled={isReadOnly || !hasValue}
+                                isExecuting={false}
+                                onClick={handleClear}
+                            >
+                                <BuiltInIcon name="clear" className="advance-inputs__built-in-icon" />
+                            </IconButton>
+                        ) : null}
+
+                        {showPasswordToggle ? (
+                            <IconButton
+                                position="suffix"
+                                contentType="icon"
+                                ariaLabel={passwordToggleLabel}
+                                tooltip={passwordToggleLabel}
+                                disabled={false}
+                                isExecuting={false}
+                                onClick={togglePasswordVisibility}
+                            >
+                                <BuiltInIcon
+                                    name={isPasswordVisible ? "eyeOff" : "eye"}
+                                    className="advance-inputs__built-in-icon"
+                                />
+                            </IconButton>
+                        ) : null}
+
+                        {showCopyButton ? (
+                            <IconButton
+                                position="suffix"
+                                contentType="icon"
+                                ariaLabel={
+                                    hasCopiedText
+                                        ? textCopiedLabel?.trim() || "Text copied"
+                                        : copyTextLabel?.trim() || "Copy text"
+                                }
+                                tooltip={
+                                    hasCopiedText
+                                        ? textCopiedLabel?.trim() || "Text copied"
+                                        : copyTextLabel?.trim() || "Copy text"
+                                }
+                                disabled={!hasValue}
+                                isExecuting={false}
+                                onClick={() => {
+                                    handleCopyText();
+                                }}
+                            >
+                                <BuiltInIcon
+                                    name={hasCopiedText ? "check" : "copy"}
+                                    className="advance-inputs__built-in-icon"
+                                />
+                            </IconButton>
+                        ) : null}
+
+                        {showCustomSuffix ? (
+                            <Suffix
+                                show={showSuffix}
+                                contentType={suffixContentType}
+                                icon={suffixIcon?.value}
+                                text={
+                                    dynamicSuffixText?.status === ValueStatus.Available
+                                        ? dynamicSuffixText.value?.trim() || ""
+                                        : suffixText
+                                }
+                                showAsButton={suffixShowAsButton}
+                                buttonBackgroundColor={suffixButtonBackgroundColor}
+                                buttonIconColor={suffixButtonIconColor}
+                                interactive={isCustomSuffixInteractive}
+                                ariaLabel={
+                                    suffixAriaLabel || suffixTooltip || suffixActionLabel?.trim() || "Suffix action"
+                                }
+                                tooltip={suffixTooltip}
+                                disabled={!suffixActionHandler.canExecute}
+                                isExecuting={suffixActionHandler.isExecuting}
+                                onClick={suffixActionHandler.execute}
+                            />
+                        ) : null}
+                    </div>
+
+                    {showValidIcon ? (
+                        <span className="form-control-feedback text-success" aria-hidden="true">
+                            <BuiltInIcon name="check" className="advance-inputs__built-in-icon" />
+                        </span>
                     ) : null}
                 </div>
             )}
@@ -763,7 +798,7 @@ function AdvanceInputsView({
             <div className="advance-inputs__footer">
                 <div className="advance-inputs__footer-left">
                     {hasValidationMessage ? (
-                        <div id={validationId} className="alert alert-danger mx-validation-message" role="alert">
+                        <div id={validationId} className="help-block text-danger small" role="alert">
                             {validationMessage}
                         </div>
                     ) : !hasValidationMessage && shouldShowHelperText ? (
